@@ -1,0 +1,66 @@
+{
+  "gate": "P4",
+  "status": "pass",
+  "risk": {
+    "artifact_hash": "fcdd98a6d19063fe3c97ba109d534476dd2a476323778ada2bac254fa6b8b653",
+    "gains": {
+      "none → predict_second_model": {
+        "mean_proxy_gain": 0.02141396519228989,
+        "n": 380
+      },
+      "none → stability_probe": {
+        "mean_proxy_gain": -0.0026953086506432793,
+        "n": 380
+      },
+      "predict_second_model → stability_probe": {
+        "mean_proxy_gain": -0.002946463531665613,
+        "n": 380
+      },
+      "stability_probe → predict_second_model": {
+        "mean_proxy_gain": 0.021162810311267554,
+        "n": 380
+      }
+    },
+    "masks": {
+      "none": {
+        "folds": 3,
+        "n": 380,
+        "negatives": 217,
+        "oof_brier": 0.16854818546211964,
+        "oof_nll": 0.5099318222645338,
+        "positives": 163
+      },
+      "predict_second_model": {
+        "folds": 3,
+        "n": 380,
+        "negatives": 217,
+        "oof_brier": 0.14713422026982972,
+        "oof_nll": 0.4862355382207878,
+        "positives": 163
+      },
+      "predict_second_model+stability_probe": {
+        "folds": 3,
+        "n": 380,
+        "negatives": 217,
+        "oof_brier": 0.15008068380149536,
+        "oof_nll": 0.49488991711613245,
+        "positives": 163
+      },
+      "stability_probe": {
+        "folds": 3,
+        "n": 380,
+        "negatives": 217,
+        "oof_brier": 0.17124349411276293,
+        "oof_nll": 0.5147710770512789,
+        "positives": 163
+      }
+    },
+    "second_error_correlation": 0.22811986341806031,
+    "tool_failures": {}
+  },
+  "riskfit_cases": 380,
+  "tool_cost": {
+    "second": 1,
+    "stability": 3
+  }
+}
