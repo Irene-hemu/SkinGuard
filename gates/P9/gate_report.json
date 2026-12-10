@@ -1,0 +1,22 @@
+{
+  "gate": "P9",
+  "status": "partial",
+  "source_and_report": "ready",
+  "report_characters": 1384,
+  "linux_launcher": "pass loopback HTTP and worker",
+  "windows_launcher": "provided, not executed",
+  "clean_venv": "not verified; installed unix conda environment used",
+  "video": {
+    "path": "video.mp4",
+    "verified_seconds": 34,
+    "frames": 136,
+    "resolution": "1920x1080",
+    "sha256": "dad89e27dfd830ca2b5744aa5427f44f7297c505713e4918de893d75b8cf7883",
+    "kind": "silent local REAL screen recording"
+  },
+  "pending": [
+    "成员贡献确认",
+    "正式视频人声"
+  ],
+  "external_delivery": "not requested"
+}
