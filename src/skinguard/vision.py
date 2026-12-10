@@ -402,7 +402,10 @@ def real_tool(root, case, action):
     key = digest(str((row["file_hash"], action, version, case.get("roi") if action == CROP else None)).encode())
     cache = root / "tool_cache" / f"{key}.json"
     if cache.exists():
-        return {**load_json(cache), "cache_hit": True, "physical_forwards": 0,
+        result = load_json(cache)
+        if action == SECOND and result["status"] == "ok":
+            result["delta"] = result["logit"] - case["logit"]
+        return {**result, "cache_hit": True, "physical_forwards": 0,
                 "seconds": time.perf_counter() - start}
     image = read_image(row)
     if action == SECOND:

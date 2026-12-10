@@ -53,7 +53,8 @@ def file_hash(path):
 def fingerprints(root):
     base = root / "models"
     tracked = [base / f for f in ("base.joblib","second.joblib","risk.joblib","predictions.json","encoder_checks.json")]
-    tracked.extend([root / "data" / "split_manifest.json", root / "corpus.json"])
+    tracked.extend([root / "data" / "split_manifest.json",root / "data" / "runtime.json",
+                    root / "data" / "truth" / "internal_test.json", root / "corpus.json"])
     checks = {p.name:file_hash(p) for p in tracked}
     for module in ("data.py","vision.py","risk.py","runtime.py","experiment.py","evaluation.py"):
         p = Path(__file__).with_name(module)
@@ -75,7 +76,7 @@ def lock(root, out):
     candidates = ["B3","B5"] if artifact(root) and artifact(root)["gains"] else ["B3"]
     comparator = max(candidates,key=lambda p: (reports[p]["captured_fn"],-reports[p]["spent"],p))
     selection = {
-        "schema_version":1,"dataset":"PAD-UFES-20 v1","main":{"B":1.0,"K":.2},
+        "schema_version":2,"dataset":"PAD-UFES-20 v1","main":{"B":1.0,"K":.2},
         "seed":20261210,"primary_endpoint":"capture","conditional_bootstrap":2000,
         "h1":"B5" if "B5" in candidates else None,"h2_comparator":comparator,
         "h2_status":"blocked_real_llm_disabled","fingerprints":fingerprints(root),
@@ -101,41 +102,62 @@ def classify_h1(candidate, baseline, empty, ci):
     return "达成" if all(v and v[0] > 0 for v in lower) else "不确定"
 
 
+def recipe_record(path, lock_hash, recipe, create):
+    """Use only routes with an exact match to the registered lock and recipe."""
+    if not path.exists():
+        run = create()
+        run.pop("seal_hash")
+        run["experiment_lock_sha256"] = lock_hash
+        run["recipe"] = recipe
+        run["seal_hash"] = digest(encode(run).encode())
+        write_json(path,run)
+    run = load_json(path)
+    expected = run.pop("seal_hash",None)
+    if (run.get("experiment_lock_sha256") != lock_hash or run.get("recipe") != recipe
+        or expected != digest(encode(run).encode()) or not run.get("sealed")):
+        raise Problem("SEALED_RUN_MISMATCH","封存轨迹与锁定配方或校验和不一致")
+    run["seal_hash"] = expected
+    return run
+
+
 def formal(root,out):
-    configuration = load_json(out / "experiment_lock.json")
-    if configuration["fingerprints"] != fingerprints(root):
-        raise Problem("EXPERIMENT_LOCK_MISMATCH","正式运行配置已改变")
+    lock_path = out / "experiment_lock.json"
+    configuration = load_json(lock_path)
     if (out / "primary_results.json").exists():
         raise Problem("ALREADY_UNBLINDED","正式测试已评估")
-    output = root / "sealed"
-    # Finish and save every automatic trajectory before opening evaluation labels.
+    if configuration.get("schema_version") != 2 or configuration["fingerprints"] != fingerprints(root):
+        raise Problem("EXPERIMENT_LOCK_MISMATCH","正式运行配置已改变")
+    lock_hash = file_hash(lock_path)
+    output = root / "sealed" / lock_hash
+    verified = {}
+    random_runs = {}
+    # Verify every sealed trajectory while evaluation labels are still unopened.
     for policy,k,b,omit in configuration["recipes"]:
         tools = tuple(t for t in (SECOND,STABILITY) if t != omit)
         name = f"{policy}-{k}-{b}" + (f"-no-{omit}" if omit else "")
-        file = output / f"{name}.json"
-        if not file.is_file():
-            result = run_policy(root,"internal_test",policy,k,b,tools=tools)
-            write_json(file,result)
+        verified[name] = recipe_record(output / f"{name}.json",lock_hash,[policy,k,b,omit],
+                                       lambda:run_policy(root,"internal_test",policy,k,b,tools=tools))
         print("sealed",name,flush=True)
     for seed in configuration["random_ranking_seeds"]:
         path = output / f"random-{seed}.json"
-        if not path.is_file():
-            write_json(path,run_policy(root,"internal_test","B0",.2,1.,seed=seed))
+        random_runs[seed] = recipe_record(path,lock_hash,["B0",.2,1.,seed],
+                                        lambda:run_policy(root,"internal_test","B0",.2,1.,seed=seed))
+    if file_hash(root / "data" / "truth" / "internal_test.json") != configuration["fingerprints"]["internal_test.json"]:
+        raise Problem("TEST_TRUTH_HASH_MISMATCH","测试真值版本发生变化")
     truth = load_json(root / "data" / "truth" / "internal_test.json")
     records = []
     primary = {}
     main_runs = {}
     for policy,k,b,omit in configuration["recipes"]:
         name = f"{policy}-{k}-{b}" + (f"-no-{omit}" if omit else "")
-        run = load_json(output / f"{name}.json")
+        run = verified[name]
         result = evaluate(run,truth)
         result["ablation"] = omit or ""
         records.append(result)
         if k == .2 and b == 1. and not omit:
             primary[policy] = result
             main_runs[policy] = run
-    random_captures = [evaluate(load_json(output / f"random-{seed}.json"),truth)["capture"]
-                       for seed in configuration["random_ranking_seeds"]]
+    random_captures = [evaluate(run,truth)["capture"] for run in random_runs.values()]
     random_valid = [v for v in random_captures if v is not None]
     intervals = {}
     h1 = configuration["h1"]
