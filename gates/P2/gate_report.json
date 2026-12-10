@@ -1,0 +1,81 @@
+{
+  "gate": "P2",
+  "status": "pass",
+  "audit": {
+    "dataset": "PAD-UFES-20 v1",
+    "duplicate_policy": "exact pixels, equal 64-bit difference hash and shared raw lesion IDs across all lesion views",
+    "files": 2298,
+    "historical_exposure": "unknown",
+    "issues": {},
+    "label_map": {
+      "ACK": 0,
+      "BCC": 1,
+      "MEL": 1,
+      "NEV": 0,
+      "SCC": 1,
+      "SEK": 0
+    },
+    "patient_lesion_pairs": 1891,
+    "pretraining_overlap": "unknown",
+    "raw_lesion_ids": 1641,
+    "raw_lesion_ids_reused": 250,
+    "registered": 1891,
+    "source_rows": 2298,
+    "split_hash": "3906899e412f338c39663e6beb8e85bfdf5e0724c0d70a1cddad5ed71210ed0e",
+    "split_stats": {
+      "base_calibration": {
+        "groups": {
+          "III–IV": 42,
+          "I–II": 88,
+          "V–VI": 1,
+          "unknown": 65
+        },
+        "malignant": 87,
+        "n": 196
+      },
+      "base_train": {
+        "groups": {
+          "III–IV": 115,
+          "I–II": 344,
+          "V–VI": 7,
+          "unknown": 278
+        },
+        "malignant": 329,
+        "n": 744
+      },
+      "internal_test": {
+        "groups": {
+          "III–IV": 80,
+          "I–II": 154,
+          "unknown": 145
+        },
+        "malignant": 167,
+        "n": 379
+      },
+      "policy_validation": {
+        "groups": {
+          "III–IV": 42,
+          "I–II": 76,
+          "V–VI": 1,
+          "unknown": 73
+        },
+        "malignant": 87,
+        "n": 192
+      },
+      "riskfit": {
+        "groups": {
+          "III–IV": 69,
+          "I–II": 159,
+          "V–VI": 1,
+          "unknown": 151
+        },
+        "malignant": 163,
+        "n": 380
+      }
+    },
+    "unique_patients": 1373
+  },
+  "cross_split_component_conflicts": 0,
+  "runtime_truth_fields": 0,
+  "ddi": "optional_disabled"
+}
