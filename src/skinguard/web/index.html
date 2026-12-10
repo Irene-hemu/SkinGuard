@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkinGuard · 病例审计</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#workspace"><span class="mark">✦</span><span>SkinGuard<small>临床图像研究工作台</small></span></a>
+    <nav aria-label="主导航">
+      <a href="#workspace" aria-current="page">工作台</a>
+      <a href="#prepare">准备中心</a>
+      <a href="#evidence">病例与证据</a>
+      <a href="#evaluation">实验与导出</a>
+      <a href="#settings">设置</a>
+    </nav>
+    <div class="connection"><span class="dot"></span><span id="worker">正在连接</span></div>
+  </aside>
+  <main>
+    <header><div><p class="eyebrow">皮肤病分类结果 · 主动审计</p><h1>病例复核工作台</h1></div><span id="mode" class="pill">DEMO · 合成数据</span></header>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section id="workspace">
+      <div class="card create">
+        <h2>创建审计批次</h2>
+        <form id="run-form">
+          <label>数据模式<select name="mode"><option value="demo">DEMO · 合成病例</option><option value="real">REAL · PAD 开发批次</option></select></label>
+          <label>策略<select name="policy"><option value="B3">固定工具顺序</option><option value="B1">基础分数排序</option><option value="B2">基础与质量风险</option><option value="B4">随机动作</option><option value="B5">学习式动作</option><option value="A">合成 LLM · DEMO</option></select></label>
+          <label>额外复核比例<input name="ratio" type="number" min="0" max="1" step=".1" value=".2" required></label>
+          <label>每例额外推理上限<input name="multiplier" type="number" min="0" max="2" step=".5" value="1" required></label>
+          <button type="submit">创建批次</button>
+        </form>
+      </div>
+      <div class="run-section">
+        <div class="section-heading"><h2>当前批次</h2><label class="run-label">打开历史批次<select id="run-picker"><option value="">选择批次</option></select></label></div>
+        <div class="metrics">
+          <div class="card metric"><span>额外复核名额</span><strong id="capacity">—</strong><small>仅在初始阴性池中分配</small></div>
+          <div class="card metric"><span>已用额外推理 / 上限</span><strong id="budget">—</strong><small>单位为每张图像的每个视图</small></div>
+          <div class="card metric"><span>运行状态</span><strong id="status">—</strong><small id="run-id">请选择或创建批次</small></div>
+        </div>
+        <div class="toolbar" aria-label="运行控制">
+          <button data-operation="start">启动</button><button data-operation="pause">暂停</button><button data-operation="step">单步</button>
+          <button data-operation="resume">继续</button><button data-operation="cancel" class="secondary">取消</button>
+        </div>
+        <div class="card table-card">
+          <div class="queue-tabs" role="tablist" aria-label="复核队列">
+            <button type="button" role="tab" data-queue="reviews" aria-selected="true">额外复核</button>
+            <button type="button" role="tab" data-queue="remaining" aria-selected="false">本轮未入选</button>
+            <button type="button" role="tab" data-queue="positive" aria-selected="false">基础疑恶</button>
+            <button type="button" role="tab" data-queue="unscored" aria-selected="false">无法自动评估</button>
+          </div>
+          <div class="table-scroll"><table><thead><tr><th>病例</th><th>基础分数</th><th>复核风险</th><th>已执行验证</th><th>状态</th></tr></thead>
+          <tbody id="case-table"><tr><td colspan="5">创建批次后显示队列。</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </section>
+    <section id="prepare" hidden>
+      <div class="section-heading"><h2>准备中心</h2><button id="check">检查配置</button></div>
+      <div class="card"><p>逐步准备 PAD 图像、分类器和策略。后台任务在刷新后继续运行。</p><div id="jobs-controls" class="toolbar"></div></div>
+      <div class="card"><h3>后台任务</h3><div id="jobs"></div></div>
+    </section>
+    <section id="evidence" hidden>
+      <div class="section-heading"><h2>病例与证据</h2><a class="button secondary" href="#workspace">返回工作台</a></div>
+      <div id="case-view" class="card">从复核队列打开病例。</div>
+      <form id="branch-form" class="card" hidden>
+        <h3>从暂停状态创建人工分支</h3>
+        <div class="branch-fields">
+          <label>分支原因<input required name="reason" maxlength="400"></label>
+          <label>排除证据<select name="exclude" id="exclude"><option value="">保留全部</option></select></label>
+          <label>下一工具<select name="next_action"><option value="">沿用策略</option><option value="predict_second_model">第二模型</option><option value="stability_probe">稳定性探针</option><option value="lesion_crop_probe">ROI 裁剪</option><option value="stop">停止本例</option></select></label>
+        </div>
+        <p class="muted" id="roi-feedback">可在原图上拖动绘制 ROI。</p>
+        <button type="submit">保存人工分支</button>
+      </form>
+      <div class="card"><h3>运行时间线</h3><ol id="events" class="timeline"></ol></div>
+    </section>
+    <section id="evaluation" hidden>
+      <div class="section-heading"><h2>实验与导出</h2></div>
+      <div class="card"><p>运行完成后封存。封存的自动运行可以交给独立评估任务。</p>
+        <div class="toolbar"><button data-operation="seal">封存运行</button><button data-operation="evaluate">启动评估</button><a id="export-json" class="button secondary">导出 JSON</a><a id="export-csv" class="button secondary">导出 CSV</a><a id="export-zip" class="button secondary">打包导出</a></div>
+        <pre id="evaluation-result"></pre>
+      </div>
+      <div id="locked-results" class="card" hidden></div>
+    </section>
+    <section id="settings" hidden>
+      <div class="section-heading"><h2>设置</h2></div>
+      <div class="card"><h3>本地运行配置</h3><dl id="config"></dl>
+      <form id="settings-form" class="branch-fields" hidden>
+        <label>默认额外复核比例<input name="ratio" type="number" min="0" max="1" step=".1" required></label>
+        <label>默认额外推理倍数<input name="multiplier" type="number" min="0" max="2" step=".5" required></label>
+        <button type="submit">保存设置</button>
+      </form>
+      <form id="secret-form" class="branch-fields">
+        <label>校内 API 密钥<input name="api_key" type="password" autocomplete="new-password" required></label>
+        <button type="submit" class="secondary">本地保存密钥</button>
+      </form></div>
+    </section>
+  </main>
+</body></html>

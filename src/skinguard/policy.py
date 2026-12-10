@@ -82,7 +82,7 @@ def local_profiles(path):
     """Read university profiles on the server without returning values to the UI."""
     items = []
     current = {}
-    keys = {"模型名称":"name","模型编码":"model","API地址":"url","API 地址":"url","API Key":"key"}
+    keys = {"模型名称":"name","模型编码":"model","API地址":"url","API 地址":"url","端点地址":"url","API Key":"key"}
     if not path.is_file():
         return items
     for line in path.read_text(encoding="utf-8").splitlines():

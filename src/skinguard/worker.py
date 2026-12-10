@@ -1,0 +1,223 @@
+"""Durable task worker. Work is reserved before leaving the SQLite transaction."""
+import argparse
+import json
+import logging
+import subprocess
+import sys
+import os
+import time
+from pathlib import Path
+from threading import Event, Thread
+
+from filelock import FileLock, Timeout
+
+from .manual import reserve_override
+from .versions import require_generation
+from .runtime import CROP, SECOND, STABILITY, reserve
+from .store import Problem, Store, uid
+
+LOG = logging.getLogger(__name__)
+LEASE_SECONDS = 60
+
+
+def online(store):
+    with store.connect() as db:
+        try:
+            worker = store.get(db, "meta", "worker")
+        except Problem:
+            return False
+        return time.time() - worker["heartbeat"] < LEASE_SECONDS
+
+
+def demo_tool(case, action):
+    # A short observable action boundary lets DEMO exercise pause and recovery.
+    time.sleep(.20)
+    offset = {SECOND: 0.13, STABILITY: 0.07, CROP: 0.03}[action]
+    if case["id"] == "demo-04" and action == SECOND:
+        return {"status": "failed", "error_code": "DEMO_SIMULATED_FAILURE"}
+    return {"status": "ok", "score": round(min(1, case["p"] + offset), 4),
+            "score_type": "synthetic"}
+
+
+def perform_job(store, job, progress):
+    task = job["task"]
+    if task in {"audit", "split"}:
+        from .data import prepare
+        return prepare(store.root, Path("../Data"), split=(task == "split"), progress=progress)
+    if task == "build_corpus":
+        from .retrieval import build
+        return build(store.root)
+    if task == "evaluate":
+        with store.connect() as db:
+            require_generation(store.root,store.get(db,"run",job["options"]["run_id"]))
+        result = subprocess.run([sys.executable,"-m","skinguard.eval_job",str(store.root),
+                                 job["options"]["run_id"]], capture_output=True,text=True,timeout=90)
+        if result.returncode:
+            raise Problem("EVALUATOR_FAILED","封存评估进程未完成")
+        return json.loads(result.stdout)
+    from .vision import prepare_vision
+    return prepare_vision(task, store.root, progress)
+
+
+def tick(root, owner=None):
+    store = Store(root)
+    lock = FileLock(str(store.root / "worker.lock"))
+    try:
+        with lock.acquire(timeout=0):
+            return tick_locked(store, owner or uid())
+    except Timeout:
+        return False
+
+
+def tick_locked(store, owner):
+    selected = None
+    job = None
+    with store.connect(write=True) as db:
+        store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
+                               "heartbeat": time.time(), "active": True})
+        for run in store.list(db, "run"):
+            if run["status"] not in {"queued", "running", "stepping", "pausing"}:
+                continue
+            if run["execution"]:
+                abandoned = run.pop("execution")
+                case = next(c for c in run["cases"] if c["id"] == abandoned["case_id"])
+                case["observations"][abandoned["action"]] = {
+                    "status": "failed", "error_code": "INTERRUPTED_EXECUTION", **abandoned,
+                }
+                run["execution"] = None
+                store.event(db, run["id"], "interrupted", execution_id=abandoned["id"])
+                if run["status"] in {"stepping", "pausing"}:
+                    run["status"] = "paused"
+                    run["revision"] += 1
+                    store.put(db, "run", run)
+                    continue
+            run["status"] = "running" if run["status"] == "queued" else run["status"]
+            gain = None
+            capabilities = None
+            if run["mode"] == "real":
+                try:
+                    require_generation(store.root,run)
+                except Problem as exc:
+                    run.update(status="blocked_config",error_code=exc.code,revision=run["revision"]+1)
+                    store.put(db,"run",run)
+                    store.event(db,run["id"],"blocked_config",error_code=exc.code)
+                    continue
+                from .vision import runtime_capabilities, gain_function
+                capabilities = runtime_capabilities(store.root)
+                gain = gain_function(store.root) if run["policy"] == "B5" else None
+            execution = None
+            if run["status"] != "pausing":
+                execution = reserve_override(run) or reserve(run,gain,capabilities)
+            run["revision"] += 1
+            if execution is None:
+                run["status"] = "paused" if run["status"] == "pausing" else "completed"
+                store.event(db, run["id"], run["status"], spent=run["spent"])
+            else:
+                store.event(db, run["id"], "reserved", **execution)
+                selected = (run, execution)
+            store.put(db, "run", run)
+            if selected:
+                break
+        if not selected:
+            for candidate in store.list(db, "job"):
+                if candidate["status"] in {"running", "queued"}:
+                    job = candidate
+                    job.update(status="running", started=time.time())
+                    store.put(db, "job", job)
+                    break
+
+    stop_heartbeat = Event()
+
+    def maintain_lease():
+        while not stop_heartbeat.wait(LEASE_SECONDS / 4):
+            with store.connect(write=True) as db:
+                state = store.get(db,"meta","worker")
+                if state.get("owner") != owner or not state.get("active"):
+                    return
+                state["heartbeat"] = time.time()
+                store.put(db,"meta",state)
+
+    heartbeat = Thread(target=maintain_lease,daemon=True)
+    heartbeat.start()
+    try:
+        if selected:
+            run, execution = selected
+            case = next(c for c in run["cases"] if c["id"] == execution["case_id"])
+            try:
+                if run["mode"] == "demo":
+                    result = demo_tool(case, execution["action"])
+                else:
+                    from .vision import real_tool
+                    result = real_tool(store.root, case, execution["action"])
+                    if execution["action"] == SECOND and result["status"] == "ok":
+                        result["delta"] = result["logit"] - case["logit"]
+            except Exception as exc:
+                LOG.exception("Verification failed for %s", execution["id"])
+                result = {"status": "failed", "error_code": getattr(exc, "code", "TOOL_FAILED")}
+            with store.connect(write=True) as db:
+                latest = store.get(db, "run", run["id"])
+                if latest["execution"] == execution:
+                    case = next(c for c in latest["cases"] if c["id"] == execution["case_id"])
+                    case["observations"][execution["action"]] = {**execution, **result}
+                    if len(case["observations"]) >= 2:
+                        case["visual_stopped"] = True
+                    if run["mode"] == "demo":
+                        scores = [obs["score"] for a, obs in case["observations"].items()
+                                  if obs["status"] == "ok" and a not in case["excluded"]]
+                        case["risk"] = (case["p"] + sum(scores)) / (1 + len(scores))
+                    else:
+                        from .vision import update_risk
+                        update_risk(store.root, case)
+                    latest["execution"] = None
+                    latest["revision"] += 1
+                    if latest["status"] in {"pausing", "stepping"}:
+                        latest["status"] = "paused"
+                    store.put(db, "run", latest)
+                    store.event(db, run["id"], "result", **execution, status=result["status"])
+            return True
+        if job:
+            def progress(done, total):
+                with store.connect(write=True) as db:
+                    job.update(done=done, total=total)
+                    store.put(db, "job", job)
+                    store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
+                                           "heartbeat": time.time(), "active": True})
+            try:
+                result = perform_job(store, job, progress)
+                job.update(status="completed", result=result)
+            except Exception as exc:
+                LOG.exception("Job %s failed", job["id"])
+                job.update(status="failed", error_code=getattr(exc, "code", "JOB_FAILED"),
+                           message=getattr(exc, "detail", "任务失败，详见本机 worker 日志"))
+            with store.connect(write=True) as db:
+                store.put(db, "job", job)
+                store.event(db, job["id"], job["status"], task=job["task"])
+            return True
+        return False
+    finally:
+        stop_heartbeat.set()
+        heartbeat.join()
+        with store.connect(write=True) as db:
+            state = store.get(db,"meta","worker")
+            if state.get("owner") == owner:
+                store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
+                                       "heartbeat": time.time(), "active": False})
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--once", action="store_true")
+    parser.add_argument("--root", default=".runtime")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO)
+    owner = uid()
+    while True:
+        did_work = tick(args.root, owner)
+        if args.once:
+            break
+        if not did_work:
+            time.sleep(0.5)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,340 @@
+"use strict";
+const $ = (selector) => document.querySelector(selector);
+const state = {run: null, queues: {}, tab: "reviews", caseId: null, roi: null, events: 0, evidence: new Map()};
+const labels = {draft:"待启动",queued:"待运行",running:"运行中",paused:"已暂停",pausing:"正在暂停",
+  stepping:"单步运行",blocked_config:"配置版本已变更",completed:"已完成",canceled:"已取消",failed:"失败"};
+const tools = {predict_second_model:"第二模型",stability_probe:"稳定性探针",lesion_crop_probe:"ROI 裁剪"};
+const taskNames = {audit:"数据审计",split:"患者划分",embed:"提取特征",train:"训练分类头",calibrate:"校准模型",
+  predict:"生成基础预测",riskfit:"训练风险与策略",build_corpus:"构建知识库",evaluate:"评估"};
+function node(tag, text, attrs = {}) {
+  const el = document.createElement(tag);
+  if (text !== null) el.textContent = text;
+  for (const [key,value] of Object.entries(attrs)) el.setAttribute(key, value);
+  return el;
+}
+async function api(path, body, method = "POST") {
+  const headers = {"Content-Type":"application/json"};
+  if (body !== undefined) headers["Idempotency-Key"] = crypto.randomUUID();
+  const res = await fetch(path, body === undefined ? {} : {method,headers,body:JSON.stringify(body)});
+  const result = await res.json();
+  if (!result.ok) throw Object.assign(Error(result.message || result.error_code),{code:result.error_code});
+  return result.data;
+}
+function notice(text, error = false) {
+  $("#notice").textContent = text;
+  $("#notice").toggleAttribute("data-error", error);
+}
+function handle(fn) {
+  return async event => {
+    event?.preventDefault();
+    try {await fn(event);} catch (error) {notice(error.message, true);}
+  };
+}
+function route() {
+  const sections = [...document.querySelectorAll("main > section")];
+  const name = sections.some(s => "#" + s.id === location.hash) ? location.hash : "#workspace";
+  sections.forEach(s => s.hidden = "#" + s.id !== name);
+  document.querySelectorAll("nav a").forEach(a => {
+    if (a.hash === name) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+  });
+}
+function runURL() { return "/api/runs/" + state.run.id; }
+function score(value) {return value == null ? "—" : Number(value).toFixed(3);}
+function renderTable() {
+  const rows = state.queues[state.tab] || [];
+  const body = $("#case-table");
+  body.replaceChildren();
+  if (!rows.length) { const row = node("tr",null); row.append(node("td","当前队列为空。",{colspan:5})); body.append(row); }
+  for (const c of rows) {
+    const row = node("tr",null);
+    const first = node("td",null);
+    const link = node("button", c.id.slice(0,12),{"aria-label":"打开病例 " + c.id});
+    link.addEventListener("click",handle(async () => {
+      state.caseId = c.id; state.roi = null; location.hash = "evidence"; await renderCase();
+    }));
+    first.append(link);
+    row.append(first, node("td",score(c.p)), node("td",score(c.risk)),
+      node("td",Object.keys(c.observations).map(key => tools[key]).join("、") || "尚未获取"),
+      node("td",{reviews:"需额外复核",remaining:"本轮未入选额外复核",positive:"基础模型疑恶",
+        unscored:"无法自动评估"}[state.tab]));
+    body.append(row);
+  }
+  document.querySelectorAll("[data-queue]").forEach(btn => {
+    btn.setAttribute("aria-selected", String(btn.dataset.queue === state.tab));
+    const names = {reviews:"额外复核",remaining:"本轮未入选",positive:"基础疑恶",unscored:"无法自动评估"};
+    const count = state.queues[btn.dataset.queue]?.length;
+    btn.textContent = names[btn.dataset.queue] + (count === undefined ? "" : " " + count);
+  });
+}
+function renderRun() {
+  const run = state.run;
+  if (!run) return;
+  const isReal = run.mode === "real";
+  $("#mode").textContent = isReal ? "REAL · PAD-UFES-20" : "DEMO · 合成数据";
+  $("#mode").classList.toggle("real",isReal);
+  $("#capacity").textContent = run.k;
+  $("#budget").textContent = run.spent + " / " + run.budget;
+  $("#status").textContent = run.sealed ? "已封存" : labels[run.status] || run.status;
+  $("#run-id").textContent = run.id.slice(0,12) + (run.human_modified ? " · 人工分支" : "");
+  const allowed = {start:["draft"],pause:["queued","running","stepping"],step:["paused"],resume:["paused"],
+    cancel:["draft","queued","running","paused","stepping","pausing"],seal:["completed"],evaluate:["completed"]};
+  document.querySelectorAll("[data-operation]").forEach(btn => {
+    const op = btn.dataset.operation;
+    btn.disabled = !allowed[op].includes(run.status) || (op === "evaluate" ? !run.sealed || run.human_modified
+      : run.sealed || run.superseded);
+  });
+  $("#branch-form").hidden = !state.caseId || run.status !== "paused" || run.superseded;
+  $("#export-json").href = runURL() + "/export";
+  $("#export-csv").href = runURL() + "/export?format=csv";
+  $("#export-zip").href = runURL() + "/export?format=zip";
+}
+async function refreshRun(force = false) {
+  if (!state.run) return;
+  const id = state.run.id;
+  const run = await api("/api/runs/" + id);
+  if (state.run?.id !== id) return;
+  const changed = run.revision !== state.run.revision || force;
+  state.run = run;
+  renderRun();
+  if (changed) {
+    state.queues = await api(runURL() + "/review-queue");
+    renderTable();
+    const records = await api(runURL() + "/events?after=" + state.events);
+    for (const event of records) {
+      $("#events").appendChild(node("li",new Date(event.timestamp*1000).toLocaleTimeString("zh-CN") + " · " +
+        event.kind + (event.data.action ? " · " + (tools[event.data.action] || event.data.action) : "") +
+        (event.data.status ? " · " + event.data.status : "")));
+      state.events = event.id;
+    }
+    if (state.caseId && !state.roi && location.hash === "#evidence") await renderCase();
+  }
+}
+async function renderCase() {
+  const runId = state.run.id;
+  const caseId = state.caseId;
+  const path = runURL() + "/cases/" + caseId;
+  const c = await api(path);
+  if (state.run?.id !== runId || state.caseId !== caseId) return;
+  const holder = $("#case-view");
+  holder.replaceChildren(node("h3","病例 " + c.id));
+  holder.append(node("p","基础分数 " + score(c.p) + "　｜　复核风险 " + score(c.risk)));
+  if (state.run.mode === "real" && c.p !== null) {
+    const images = node("div",null,{class:"images"});
+    for (const [key,title] of [["original","原图"],["model","模型输入预览"]]) {
+      const figure = node("figure",null);
+      const wrap = node("div",null,{class:"image-wrap"});
+      const img = node("img",null,{src:path + "/image/" + key,alt:title});
+      wrap.append(img);
+      if (key === "original" && state.run.status === "paused" && !state.run.superseded) {
+        const canvas = node("canvas",null,{"aria-label":"在原图绘制 ROI"});
+        wrap.append(canvas);
+        const draw = () => {
+          const r = canvas.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          canvas.width = r.width; canvas.height = r.height;
+          const roi = state.roi || c.roi;
+          if (!roi) return;
+          const ctx = canvas.getContext("2d");
+          ctx.strokeStyle = "#70ebc0"; ctx.lineWidth = 2;
+          ctx.strokeRect(roi[0]*r.width,roi[1]*r.height,(roi[2]-roi[0])*r.width,(roi[3]-roi[1])*r.height);
+        };
+        let start;
+        const point = e => {
+          const r = canvas.getBoundingClientRect();
+          return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),
+            Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];
+        };
+        canvas.onpointerdown = e => {start = point(e); canvas.setPointerCapture(e.pointerId);};
+        canvas.onpointermove = e => {
+          if (!start) return;
+          const p = point(e);
+          state.roi = [Math.min(p[0],start[0]),Math.min(p[1],start[1]),Math.max(p[0],start[0]),Math.max(p[1],start[1])];
+          draw();
+        };
+        canvas.onpointerup = () => {
+          start = null;
+          $("#roi-feedback").textContent = state.roi ? "已绘制。新范围仅用于人工分支，依赖结果需要重算。" : "请拖动绘制。";
+        };
+        img.onload = draw;
+      }
+      figure.append(wrap,node("figcaption",title));
+      images.append(figure);
+    }
+    holder.append(images);
+  }
+  $("#exclude").replaceChildren(node("option","保留全部",{value:""}));
+  for (const [key, result] of Object.entries(c.observations)) {
+    if (!c.excluded.includes(key)) $("#exclude").append(node("option",tools[key] || key,{value:key}));
+    const disclosure = node("details",null);
+    disclosure.append(node("summary",(tools[key] || key) + " · " +
+      (c.excluded.includes(key) ? "已排除" : result.status)), node("pre",JSON.stringify(result,null,2)));
+    holder.append(disclosure);
+  }
+  if (!Object.keys(c.observations).length) holder.append(node("p","尚未获取验证证据。",{class:"muted"}));
+  const evidence = node("div",null);
+  const retrieval = node("button","查找质量依据",{class:"secondary"});
+  retrieval.addEventListener("click",handle(async () => {
+    const result = await api(path + "/evidence",{theme:"quality"});
+    state.evidence.set(path,result);
+    if (state.run?.id === runId && state.caseId === caseId) await renderCase();
+  }));
+  const saved = state.evidence.get(path);
+  if (saved) {
+    if (!saved.cards.length) evidence.textContent = "无可用来源支持。";
+    for (const card of saved.cards) {
+      const origin = node("a",card.title,{href:card.canonical_url,target:"_blank",rel:"noopener noreferrer"});
+      evidence.append(node("p",card.short_summary),origin);
+    }
+  }
+  holder.append(retrieval,evidence);
+  renderRun();
+}
+async function loadRuns() {
+  const list = await api("/api/runs");
+  $("#run-picker").replaceChildren(node("option","选择批次",{value:""}));
+  for (const run of list.reverse()) $("#run-picker").append(node("option",
+    run.mode.toUpperCase() + " · " + run.id.slice(0,9) + (run.human_modified ? " · 人工" : ""),{value:run.id}));
+  if (state.run) $("#run-picker").value = state.run.id;
+}
+async function selectRun(run) {
+  state.run = run; state.caseId = null; state.roi = null; state.events = 0;
+  sessionStorage.setItem("skinguard-current-run",run.id);
+  $("#events").replaceChildren();
+  $("#case-view").textContent = "从复核队列打开病例。";
+  await Promise.all([loadRuns(),refreshRun(true)]);
+}
+async function change(operation, details = {}) {
+  if (!state.run) throw Error("请先选择批次。");
+  const path = runURL();
+  let data;
+  const retries = operation === "pause" ? 3 : 1;
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      if (operation === "pause") state.run = await api(path);
+      data = await api(path + "/" + operation,{expected_revision:state.run.revision,...details});
+      break;
+    } catch (error) {
+      if (error.code !== "STALE_REVISION" || attempt === retries-1) throw error;
+    }
+  }
+  if (operation === "branch") await selectRun(data); else await refreshRun(true);
+  notice(operation === "evaluate" ? "已排入独立评估任务。" : "操作已保存。");
+}
+async function jobs() {
+  const entries = await api("/api/jobs");
+  const list = $("#jobs");
+  list.replaceChildren();
+  if (!entries.length) list.textContent = "暂无准备任务。";
+  for (const entry of entries.reverse().slice(0,12)) {
+    const line = node("div",null,{class:"job"});
+    line.append(node("div",(taskNames[entry.task] || entry.task) + " · " +
+      (labels[entry.status] || entry.status) + (entry.total ? " · " + entry.done + "/" + entry.total : "") +
+      (entry.error_code ? " · " + entry.error_code : "")));
+    if (entry.result) {
+      const d = node("details",null);
+      d.append(node("summary","查看产物摘要"), node("pre",JSON.stringify(entry.result,null,2)));
+      line.append(d);
+    }
+    list.append(line);
+  }
+  const result = entries.find(e => e.options?.run_id === state.run?.id && e.result)?.result;
+  $("#evaluation-result").textContent = result ? JSON.stringify(result,null,2) : "";
+}
+$("#run-form").addEventListener("submit",handle(async e => {
+  const payload = Object.fromEntries(new FormData(e.currentTarget));
+  payload.ratio = Number(payload.ratio); payload.multiplier = Number(payload.multiplier);
+  await selectRun(await api("/api/runs",payload));
+  notice("批次已就绪。");
+}));
+$("#run-picker").addEventListener("change",handle(async e => {
+  if (e.target.value) await selectRun(await api("/api/runs/" + e.target.value));
+}));
+document.querySelectorAll("[data-operation]").forEach(btn => {
+  btn.disabled = true;
+  btn.addEventListener("click",handle(() => change(btn.dataset.operation)));
+});
+document.querySelectorAll("[data-queue]").forEach(btn => btn.addEventListener("click",() => {
+  state.tab = btn.dataset.queue; renderTable();
+}));
+$("#branch-form").addEventListener("submit",handle(async e => {
+  const values = Object.fromEntries(new FormData(e.currentTarget));
+  await change("branch",{...values,case_id:state.caseId,roi:state.roi});
+  location.hash = "workspace";
+}));
+$("#check").addEventListener("click",handle(async () => {
+  const result = await api("/api/config/check",{});
+  notice("PAD 元数据：" + (result.pad ? "已找到" : "缺失") + "。模型：" +
+    Object.values(result.models).map(item => item.head ? "已校准" : "待训练").join(" / "));
+}));
+for (const [task,title] of Object.entries(taskNames)) {
+  if (task === "evaluate") continue;
+  const b = node("button",title,{class:"secondary"});
+  b.addEventListener("click",handle(async () => {await api("/api/jobs",{task}); await jobs();}));
+  $("#jobs-controls").append(b);
+}
+window.addEventListener("hashchange",route);
+route();
+handle(async () => {
+  await loadRuns();
+  const lastId = sessionStorage.getItem("skinguard-current-run");
+  if (lastId && [...$("#run-picker").options].some(option => option.value === lastId)) {
+    await selectRun(await api("/api/runs/" + lastId));
+  }
+  const config = await api("/api/config");
+  const keys = {dataset:"数据",auth:"访问方式",cloud:"校内 API",ddi:"DDI",data_root:"数据目录"};
+  for (const key of Object.keys(keys)) $("#config").append(node("dt",keys[key]),node("dd",config[key]));
+  for (const [field,value] of Object.entries(config.preferences)) {
+    $("#settings-form").elements[field].value = value;
+    $("#run-form").elements[field].value = value;
+  }
+  $("#settings-form").hidden = false;
+})();
+$("#settings-form").addEventListener("submit",handle(async e => {
+  const values = Object.fromEntries(new FormData(e.currentTarget));
+  const payload = {ratio:Number(values.ratio),multiplier:Number(values.multiplier)};
+  const saved = await api("/api/config",payload,"PUT");
+  for (const [key,value] of Object.entries(saved)) $("#run-form").elements[key].value = value;
+  notice("设置已保存。");
+}));
+$("#secret-form").addEventListener("submit",handle(async e => {
+  const input = e.currentTarget.elements.api_key;
+  try {await api("/api/secrets",{api_key:input.value}); notice("密钥已保存在本机。真实调用关闭。");}
+  finally {input.value = "";}
+}));
+let resultLoaded = false;
+async function lockedResults() {
+  if (resultLoaded) return;
+  const result = await api("/api/experiment");
+  if (!result.primary) return;
+  resultLoaded = true;
+  const panel = $("#locked-results");
+  panel.hidden = false;
+  panel.append(node("h3","PAD 内部测试 · 已锁定评估"),
+    node("p","H1 " + result.interpretation.H1 + "　｜　H2 真实调用待启用　｜　肤色分组仅描述性"));
+  const table = node("table",null);
+  const title = node("thead",null);
+  const heading = node("tr",null);
+  for (const field of ["策略","原始 FN","捕获 FN","剩余 FN","逻辑推理用量"]) heading.append(node("th",field));
+  title.append(heading); table.append(title);
+  for (const [policy,row] of Object.entries(result.primary)) {
+    const tr = node("tr",null);
+    for (const value of [policy,row.initial_fn,row.captured_fn,row.residual_fn,row.spent]) tr.append(node("td",value));
+    table.append(tr);
+  }
+  const chart = node("img",null,{src:"/api/experiment/figure/budget_capture",alt:"预算与假阴性捕获率对照图",class:"result-figure"});
+  panel.append(table,chart);
+}
+let polling = false;
+async function poll() {
+  if (polling) return;
+  polling = true;
+  try {
+    const health = await api("/api/health");
+    $("#worker").textContent = health.worker ? "后台 worker 在线" : "后台 worker 离线";
+    await refreshRun();
+    if (["#prepare","#evaluation"].includes(location.hash)) await jobs();
+    if (location.hash === "#evaluation") await lockedResults();
+  } catch (error) {notice(error.message,true);} finally {polling = false;}
+}
+poll();
+setInterval(poll, 1100);
