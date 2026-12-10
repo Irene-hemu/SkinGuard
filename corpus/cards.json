@@ -1,0 +1,33 @@
+{
+  "sources": {
+    "AAD": {"title":"Taking pictures of skin for your dermatologist","url":"https://www.aad.org/public/fad/digital-health/taking-pictures-skin","modality":"clinical_photo","license":"original project summaries; source text and images excluded"},
+    "ATA": {"title":"Photography Guide for Teledermatology","url":"https://dermnetnz.org/assets/Uploads/ATA-Teledermatology-poster.pdf","modality":"clinical_photo","license":"original project summaries; source text and images excluded"},
+    "DDI": {"title":"Disparities in dermatology AI performance on a diverse, curated clinical image set","url":"https://pubmed.ncbi.nlm.nih.gov/35960806/","modality":"clinical_photo","license":"original project summaries; source text and images excluded"},
+    "PAD": {"title":"PAD-UFES-20 original data release","url":"https://data.mendeley.com/datasets/zr7vgbcyr2/1","modality":"clinical_photo","license":"CC BY 4.0 data; original project summaries"},
+    "SSL": {"title":"Shortcut learning in deep neural networks","url":"https://www.nature.com/articles/s42256-020-00257-z","modality":"general","license":"original project summaries; source text excluded"},
+    "SELECTIVE": {"title":"Fair selective classification via sufficiency","url":"https://proceedings.mlr.press/v139/lee21b.html","modality":"general","license":"original project summaries; source text excluded"},
+    "DEFER": {"title":"Learning to defer to an expert","url":"https://proceedings.mlr.press/v119/mozannar20b.html","modality":"general","license":"original project summaries; source text excluded"}
+  },
+  "cards": [
+    ["AAD","focus","焦点 对焦 模糊 清晰度 blur focus sharpness","临床照片失焦会损失可见细节，图像清晰度适合作为质量检查项。"],
+    ["AAD","lighting","光照 阴影 暗 environmental lighting dark shadow","光照不足和阴影会影响临床照片的细节呈现。"],
+    ["AAD","overview","全景 解剖位置 位置 overview body location","全景照片有助于提供身体部位和取景上下文。"],
+    ["AAD","comparison","比较 近景 病灶周围 comparison surroundings closeup","病灶近景适合观察局部，比较视图可以保留相邻皮肤上下文。"],
+    ["AAD","center","居中 取景 中心 裁剪 framing center cropping","取景可把关注区域放在画面中心，上下文是否保留还需查看实际输入。"],
+    ["AAD","filters","滤镜 照片编辑 色彩 filter edit colors","临床照片的呈现应尽量保留原始外观，避免滤镜影响观察。"],
+    ["ATA","check","检查 曝光 质量 复查 exposure quality review","照片质量检查涉及对焦、覆盖范围和曝光等不同维度。"],
+    ["ATA","coverage","覆盖 范围 视野 coverage field of view","单个视野只记录取景框内的内容，覆盖范围适合单独核对。"],
+    ["ATA","compression","压缩 保存 文件 JPEG compression file","JPEG 是临床图像采集工作流中的一种存储选项。压缩前后可分别核对可见质量。"],
+    ["ATA","views","视角 机位 方位 views position orientation","不同身体部位适合不同取景姿势，同一张照片的变换只能用于检查模型对该变换的敏感性。"],
+    ["DDI","disparity","组间差异 肤色 公平 性能 disparity skin tone fairness","DDI 研究报告了被评估模型在不同皮肤色调与疾病分布中的表现差异。"],
+    ["DDI","pathology","病理 活检 确认 队列 pathology biopsy confirmed","DDI 的来源论文将其描述为具有病理确认的临床图像队列。"],
+    ["DDI","transfer","外部 迁移 泛化 分布 external transfer generalization","模型在来源不同的临床图像队列上的表现需要实测，已有数据集结果只能描述其评估设置。"],
+    ["PAD","modality","手机 普通照片 临床照片 smartphone clinical photo modality","PAD-UFES-20 由手机采集临床照片，采集设备和图像尺寸存在差异。"],
+    ["PAD","labels","标签 类别 映射 cancer class label mapping","PAD 发布说明将 Bowen 病并入 SCC，原始版本最终提供六类。"],
+    ["PAD","confirmation","恶性 病理 标签来源 biopsy malignant annotation","PAD 发布说明指出恶性类为活检确认，其他类可能来自临床共识。"],
+    ["SSL","shortcut","捷径 伪影 背景 shortcut artifact background","模型可能依赖训练分布中易用但缺乏稳健性的线索，输入扰动能为检查提供候选现象。"],
+    ["SSL","sensitivity","稳定性 扰动 敏感 旋转 stability perturbation rotation","针对扰动的输出变化描述模型在该输入变换下的敏感性。病例真值需要独立来源。"],
+    ["SELECTIVE","coverage","拒绝 复核 负担 覆盖率 abstention review burden","选择性处理可改变各组覆盖率与错误分布，评价时需要同时呈现两者。"],
+    ["DEFER","outcome","专家 医生 真实纠正 复核结果 expert outcome correction","基于专家实际表现的转交评价需要专家输出或误差观测。复核队列收录情况只能支持队列指标。"]
+  ]
+}
