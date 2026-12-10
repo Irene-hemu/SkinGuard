@@ -1,0 +1,1 @@
+{"gate":"P0","status":"pass","evidence":{"kit_manifest":"configs/kit-manifest.sha256","reference_python_tests":38,"reference_node_assertions":55,"pad_metadata_rows":2298,"pad_archive_names_matched":2298,"default_python":"3.13.11","local_cpu_fallback":"unix Python 3.10.19","cuda_visible":false,"public_download_in_default_sandbox":"connection failed"},"scope":"接管基线；网页、模型与真实结果另验收"}

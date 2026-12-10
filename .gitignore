@@ -1,0 +1,14 @@
+.runtime/
+.venv/
+.env*
+!.env.example
+__pycache__/
+.pytest_cache/
+*.sqlite*
+*.pth
+*.safetensors
+*.joblib
+*.npy
+*.npz
+*.zip
+*.mp4
