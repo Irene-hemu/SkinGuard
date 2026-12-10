@@ -2,12 +2,9 @@
 import json
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlparse
-
-import httpx
 from jsonschema import Draft202012Validator
 
-from .store import Problem, encode
+from .store import encode
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
 PROFILES = {"predict_second_model":"default_v1","stability_probe":"stability_v1",
@@ -110,33 +107,3 @@ def local_profiles(path):
     if current:
         items.append(current)
     return items
-
-
-def openai_chat(*, endpoint, model, key, visible, allow_live=False, reserve=None):
-    """Call only an explicitly enabled endpoint with a prior budget reservation."""
-    if not allow_live or reserve is None or not key:
-        raise Problem("LIVE_LLM_DISABLED","需要启用真实服务及请求预算")
-    url = urlparse(endpoint)
-    if (url.scheme,url.hostname) != ("https",HOST) or url.username or url.password or url.port not in (None,443):
-        raise Problem("API_ENDPOINT_INVALID","需要学校提供的 HTTPS API 地址")
-    text = encode(visible)
-    if len(text) > 10000 or not schema("runtime_context").is_valid(visible):
-        raise Problem("CONTEXT_INVALID","API 上下文超出允许格式")
-    system = (CONFIGS / "decision_policy_system.md").read_text()
-    reserve(input_upper_bound=len((system + text).encode("utf-8"))+128, output_limit=384)
-    try:
-        with httpx.Client(timeout=30,trust_env=False,follow_redirects=False) as client:
-            response = client.post(endpoint,headers={"Authorization":f"Bearer {key}"},json={
-                "model":model,"temperature":0,"max_tokens":384,
-                "messages":[{"role":"system","content":system},{"role":"user","content":text}],"stream":False,
-            })
-        if response.status_code in {401,403}:
-            raise Problem("API_AUTH_ERROR","校内 API 身份或权限校验失败")
-        if response.status_code == 429:
-            raise Problem("API_RATE_LIMIT","校内 API 返回限流")
-        if response.status_code != 200:
-            raise Problem("API_RESPONSE_ERROR","校内 API 返回异常状态")
-        payload = response.json()
-        return validate_decision(payload["choices"][0]["message"]["content"],visible), payload.get("usage")
-    except httpx.RequestError as exc:
-        raise Problem("API_USAGE_UNKNOWN","请求或费用状态未确定，需核对回执") from exc

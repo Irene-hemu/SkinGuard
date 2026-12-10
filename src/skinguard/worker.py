@@ -12,7 +12,6 @@ from threading import Event, Thread
 from filelock import FileLock, Timeout
 
 from .manual import reserve_override
-from .versions import require_generation
 from .runtime import CROP, SECOND, STABILITY, reserve
 from .store import Problem, Store, uid
 
@@ -48,8 +47,9 @@ def perform_job(store, job, progress):
         from .retrieval import build
         return build(store.root)
     if task == "evaluate":
+        from .phase2_web import require_versions
         with store.connect() as db:
-            require_generation(store.root,store.get(db,"run",job["options"]["run_id"]))
+            require_versions(store.root,store.get(db,"run",job["options"]["run_id"]))
         result = subprocess.run([sys.executable,"-m","skinguard.eval_job",str(store.root),
                                  job["options"]["run_id"]], capture_output=True,text=True,timeout=90)
         if result.returncode:
@@ -71,6 +71,7 @@ def tick(root, owner=None):
 
 def tick_locked(store, owner):
     selected = None
+    pending_live = None
     job = None
     with store.connect(write=True) as db:
         store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
@@ -95,8 +96,9 @@ def tick_locked(store, owner):
             gain = None
             capabilities = None
             if run["mode"] == "real":
+                from .phase2_web import require_versions
                 try:
-                    require_generation(store.root,run)
+                    require_versions(store.root,run)
                 except Problem as exc:
                     run.update(status="blocked_config",error_code=exc.code,revision=run["revision"]+1)
                     store.put(db,"run",run)
@@ -107,7 +109,23 @@ def tick_locked(store, owner):
                 gain = gain_function(store.root) if run["policy"] == "B5" else None
             execution = None
             if run["status"] != "pausing":
-                execution = reserve_override(run) or reserve(run,gain,capabilities)
+                execution = reserve_override(run)
+                if execution is None and run.get("phase") == 2:
+                    from . import phase2_web
+                    tools = phase2_web.capabilities(store.root,run)
+                    if run["policy"]=="LLM":
+                        from .phase2 import action_candidates
+                        allowed = action_candidates(run,tools,shortlist=True)
+                        if allowed:
+                            run["revision"] += 1
+                            store.put(db,"run",run)
+                            pending_live = (run,tools,allowed[0])
+                            store.event(db,run["id"],"policy_pending",case_id=allowed[0][0]["id"])
+                            break
+                    else:
+                        execution = phase2_web.local_reserve(store.root,run,tools)
+                elif execution is None:
+                    execution = reserve(run,gain,capabilities)
             run["revision"] += 1
             if execution is None:
                 run["status"] = "paused" if run["status"] == "pausing" else "completed"
@@ -118,7 +136,7 @@ def tick_locked(store, owner):
             store.put(db, "run", run)
             if selected:
                 break
-        if not selected:
+        if not selected and not pending_live:
             for candidate in store.list(db, "job"):
                 if candidate["status"] in {"running", "queued"}:
                     job = candidate
@@ -140,6 +158,11 @@ def tick_locked(store, owner):
     heartbeat = Thread(target=maintain_lease,daemon=True)
     heartbeat.start()
     try:
+        if pending_live:
+            run,tools,(case,allowed) = pending_live
+            selected = complete_live_selection(store,run,tools,case,allowed)
+            if selected is None:
+                return True
         if selected:
             run, execution = selected
             case = next(c for c in run["cases"] if c["id"] == execution["case_id"])
@@ -147,8 +170,12 @@ def tick_locked(store, owner):
                 if run["mode"] == "demo":
                     result = demo_tool(case, execution["action"])
                 else:
-                    from .vision import real_tool
-                    result = real_tool(store.root, case, execution["action"])
+                    if run.get("phase")==2:
+                        from .phase2_web import execute
+                        result = execute(store.root,run,case,execution["action"])
+                    else:
+                        from .vision import real_tool
+                        result = real_tool(store.root, case, execution["action"])
                     if execution["action"] == SECOND and result["status"] == "ok":
                         result["delta"] = result["logit"] - case["logit"]
             except Exception as exc:
@@ -165,6 +192,9 @@ def tick_locked(store, owner):
                         scores = [obs["score"] for a, obs in case["observations"].items()
                                   if obs["status"] == "ok" and a not in case["excluded"]]
                         case["risk"] = (case["p"] + sum(scores)) / (1 + len(scores))
+                    elif latest.get("phase")==2:
+                        from .phase2_web import refresh_risk
+                        refresh_risk(store.root,latest,case)
                     else:
                         from .vision import update_risk
                         update_risk(store.root, case)
@@ -203,6 +233,46 @@ def tick_locked(store, owner):
                 store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
                                        "heartbeat": time.time(), "active": False})
 
+
+
+def complete_live_selection(store,run,tools,case,allowed):
+    from .phase2 import reserve_action
+    from .phase2_web import live_policy
+    try:
+        action,receipt = live_policy(store.root).choose(case,run,allowed)
+    except Problem as exc:
+        action = None
+        receipt = {"status":"blocked","code":exc.code,"request_sent":False}
+    except Exception as exc:
+        action = None
+        receipt = {"status":"fallback","code":type(exc).__name__,"request_sent":False}
+    with store.connect(write=True) as db:
+        latest = store.get(db,"run",run["id"])
+        latest["llm_receipts"].append(receipt)
+        eligible = latest["revision"]==run["revision"] and latest["status"] in {"running","stepping"}
+        store.event(db,run["id"],"policy_result",case_id=case["id"],action=action,
+                    status=receipt["status"],code=receipt.get("code"),
+                    receipt_id=receipt.get("receipt_id"),model=receipt.get("model_actual"),applied=eligible)
+        if not eligible:
+            store.put(db,"run",latest)
+            return None
+        if receipt["status"] != "ok":
+            action = allowed[0]
+        item = next(c for c in latest["cases"] if c["id"] == case["id"])
+        item["policy_receipt"] = {"status":receipt["status"],"action":action,
+                                  "model":receipt.get("model_actual"),"code":receipt.get("code")}
+        latest["revision"] += 1
+        if action is None:
+            item["phase2_stopped"] = True
+            if latest["status"] == "stepping":
+                latest["status"] = "paused"
+            store.put(db,"run",latest)
+            return None
+        execution = reserve_action(latest,tools,selected=(case["id"],action))
+        store.put(db,"run",latest)
+        if execution:
+            store.event(db,run["id"],"reserved",**execution)
+        return (latest,execution) if execution else None
 
 def main():
     parser = argparse.ArgumentParser()

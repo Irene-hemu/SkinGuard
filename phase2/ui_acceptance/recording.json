@@ -1,0 +1,10 @@
+{
+  "duration_seconds": 35.0,
+  "frames": 140,
+  "resolution": "1920x1080",
+  "sha256": "6b2c814a118076c25ae9f490a35ee04ff7c37a65dfda96dd1a285b24e7c6cba2",
+  "physical_forwards_observed": 16,
+  "cloud_requests": 0,
+  "audio": "none",
+  "contains_raw_images": false
+}

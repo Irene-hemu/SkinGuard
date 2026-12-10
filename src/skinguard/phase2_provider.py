@@ -17,13 +17,17 @@ import httpx
 
 from .policy import CONFIGS, HOST, context, local_profiles, schema, validate_decision
 from .runtime import COST
-from .store import encode
+from .store import Problem, encode
 
 
 BASE_PATH = "/api/v1/start"
 MAX_COMPLETION_TOKENS = 384
 MAX_RESPONSE_BYTES = 256 * 1024
-DEFAULT_PROFILES = Path(__file__).resolve().parents[3] / "api/api"
+PROJECT = Path(__file__).resolve().parents[2]
+DEFAULT_PROFILES = PROJECT.parent / "api/api"
+CANONICAL_LEDGER_ROOT = PROJECT / ".runtime"
+CAMPAIGN_CAP = 110
+CAMPAIGN_TOKEN_CAP = 7500 * CAMPAIGN_CAP
 PROVIDER = "shanghaitech_genai"
 REASON_CODES = {
     "NO_ADMISSIBLE_ACTION", "near_review_boundary", "additional_independent_score",
@@ -213,6 +217,15 @@ class LivePolicy:
     def __init__(self, root, ledger_namespace, profile_index=0, request_cap=5, token_cap=None, *,
                  authorized=False, synthetic=False, config_path=None, transport=None,
                  timeout=30.0, global_request_cap=None, global_token_cap=None):
+        if authorized and transport is None:
+            if Path(root).resolve() != CANONICAL_LEDGER_ROOT.resolve():
+                raise Problem("NONCANONICAL_API_LEDGER","真实 API 使用唯一项目账本")
+            if (not synthetic or (PROJECT / "phase2/authorized_lock.json").is_file()) and not (
+                CANONICAL_LEDGER_ROOT / "phase2_llm.sqlite"
+            ).is_file():
+                raise Problem("API_LEDGER_REQUIRED","已授权实验的真实调用账本不可用")
+            global_request_cap = min(CAMPAIGN_CAP, global_request_cap) if global_request_cap is not None else CAMPAIGN_CAP
+            global_token_cap = min(CAMPAIGN_TOKEN_CAP, global_token_cap) if global_token_cap is not None else CAMPAIGN_TOKEN_CAP
         self.ledger = RequestLedger(root)
         self.scope = ledger_namespace
         self.request_cap = max(0, int(request_cap))

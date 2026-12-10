@@ -70,7 +70,9 @@ function renderRun() {
   const run = state.run;
   if (!run) return;
   const isReal = run.mode === "real";
-  $("#mode").textContent = isReal ? "REAL · PAD-UFES-20" : "DEMO · 合成数据";
+  $("#mode").textContent = isReal ? (run.dataset === "ddi" ? "REAL · DDI 本地" :
+    run.phase === 2 ? "REAL · PAD Phase 2" : "REAL · PAD-UFES-20") : "DEMO · 合成数据";
+  $("#phase2-candidates").hidden = run.phase !== 2;
   $("#mode").classList.toggle("real",isReal);
   $("#capacity").textContent = run.k;
   $("#budget").textContent = run.spent + " / " + run.budget;
@@ -99,6 +101,7 @@ async function refreshRun(force = false) {
   if (changed) {
     state.queues = await api(runURL() + "/review-queue");
     renderTable();
+    if (run.phase === 2) await renderCandidates(run);
     const records = await api(runURL() + "/events?after=" + state.events);
     for (const event of records) {
       $("#events").appendChild(node("li",new Date(event.timestamp*1000).toLocaleTimeString("zh-CN") + " · " +
@@ -118,14 +121,21 @@ async function renderCase() {
   const holder = $("#case-view");
   holder.replaceChildren(node("h3","病例 " + c.id));
   holder.append(node("p","基础分数 " + score(c.p) + "　｜　复核风险 " + score(c.risk)));
+  if (c.policy_receipt) {
+    const r = c.policy_receipt;
+    holder.append(node("p","策略来源 " + (r.model || "本地策略") + " · " +
+      (r.status === "ok" ? "真实返回" : "回退或阻塞") + (r.code ? " · " + r.code : "")));
+  }
   if (state.run.mode === "real" && c.p !== null) {
     const images = node("div",null,{class:"images"});
-    for (const [key,title] of [["original","原图"],["model","模型输入预览"]]) {
+    const views = state.run.dataset === "ddi" ? [["original","本地原图"]] :
+      [["original","原图"],["model","模型输入预览"]];
+    for (const [key,title] of views) {
       const figure = node("figure",null);
       const wrap = node("div",null,{class:"image-wrap"});
       const img = node("img",null,{src:path + "/image/" + key,alt:title});
       wrap.append(img);
-      if (key === "original" && state.run.status === "paused" && !state.run.superseded) {
+      if (key === "original" && state.run.dataset !== "ddi" && state.run.status === "paused" && !state.run.superseded) {
         const canvas = node("canvas",null,{"aria-label":"在原图绘制 ROI"});
         wrap.append(canvas);
         const draw = () => {
@@ -240,9 +250,76 @@ async function jobs() {
   const result = entries.find(e => e.options?.run_id === state.run?.id && e.result)?.result;
   $("#evaluation-result").textContent = result ? JSON.stringify(result,null,2) : "";
 }
+const phase2Policies = [
+  ["C0","基础概率"],["C1","基础与质量"],["C2","DINO 优先"],["C3","两模型平均"],["C4","两分数 stacking"],
+  ["C5","固定工具"],["C6","学习式动作"],["C7","仅稳定性"],["Random","随机分配"],
+  ["High-risk","高风险优先"],["Boundary","边界优先"],["Fixed-first","固定分配"],
+  ["Shortlist-fixed","确定性候选策略"],["LLM","校内真实策略"]
+];
+const legacyPolicies = [...$("#run-form").elements.policy.options].map(item => [item.value,item.textContent]);
+let phase2Status = {};
+function refreshChoices() {
+  const form = $("#run-form");
+  const real = form.elements.mode.value === "real";
+  $("#phase-select").hidden = !real;
+  const phase2 = real && form.elements.phase.value === "2";
+  $("#dataset-select").hidden = !phase2;
+  const ddi = form.elements.dataset.value === "ddi";
+  const select = form.elements.policy;
+  const prev = select.value;
+  const options = phase2 ? phase2Policies : legacyPolicies;
+  select.replaceChildren(...options.filter(([id]) =>
+    (real || id !== "LLM") && (!real || id !== "A") &&
+    (!phase2 || ((!ddi || !["LLM","C7"].includes(id)) && (id !== "LLM" || phase2Status.pad_cloud_authorized)))
+  ).map(([id,text]) => node("option",text,{value:id})));
+  if ([...select.options].some(option => option.value === prev)) select.value = prev;
+  else if (phase2) select.value = "Boundary";
+  else if (!real) select.value = "B3";
+}
+for (const name of ["mode","phase","dataset"]) $("#run-form").elements[name].addEventListener("change",refreshChoices);
+for (const name of ["ratio","multiplier"]) {
+  $("#run-form").elements[name].addEventListener("input",event => {event.currentTarget.dataset.edited = "1";});
+}
+async function phase2Config() {
+  phase2Status = await api("/api/phase2");
+  const option = $("#run-form").querySelector('option[value="ddi"]');
+  option.disabled = !phase2Status.ddi_ready;
+  if (option.disabled) $("#run-form").elements.dataset.value = "pad";
+  const list=$("#phase2-status");
+  list.replaceChildren();
+  for (const [key,text] of [
+    ["PAD 产物",phase2Status.pad ? "已就绪" : "待准备"],
+    ["DDI 本地审计",phase2Status.ddi_ready ? "已就绪" : phase2Status.ddi_authorized ? "已许可，待推理" : "待确认"],
+    ["真实 PAD API",phase2Status.pad_cloud_authorized ? "已允许数值摘要" : "仅合成请求已验收"],
+    ["校内连接状态",phase2Status.provider_status],
+    ["第二阶段锁",phase2Status.lock_sha256 ? phase2Status.lock_sha256.slice(0,12) : "尚未冻结"]
+  ]) list.append(node("dt",key),node("dd",text));
+  refreshChoices();
+}
+async function renderCandidates(run) {
+  const out = await api(runURL() + "/candidates");
+  if (state.run?.id !== run.id) return;
+  const holder = $("#phase2-candidates");
+  holder.replaceChildren(node("h3","当前预算分配"),
+    node("p","边界风险 " + score(out.boundary) + " · 剩余 " + out.remaining + " 次 · 初始阴性 " + out.negative + " 例"));
+  const n = Object.values(state.queues).reduce((a,entries) => a + entries.length,0);
+  const extra = state.queues.reviews?.length || 0;
+  const routed = extra + (state.queues.positive?.length || 0) + (state.queues.unscored?.length || 0);
+  holder.append(node("p","附加队列 " + extra + "/" + out.negative + " 初始阴性 · " + extra + "/" + n + " 全批 · 总队列 " + routed + "/" + n));
+  if (out.candidates.length) {
+    const list = node("ol",null);
+    for (const candidate of out.candidates) {
+      list.append(node("li",candidate.case_id.slice(0,12) + " · 第 " + candidate.rank + " 名 · " + score(candidate.risk)
+        + " · " + candidate.actions.map(id => (tools[id] || id) + (id === "stability_probe" ? " (3)" : " (1)")).join(" / ")));
+    }
+    holder.append(list);
+  }
+}
 $("#run-form").addEventListener("submit",handle(async e => {
   const payload = Object.fromEntries(new FormData(e.currentTarget));
   payload.ratio = Number(payload.ratio); payload.multiplier = Number(payload.multiplier);
+  payload.phase = payload.mode === "demo" ? 1 : Number(payload.phase);
+  if (payload.phase === 1) payload.dataset = "pad";
   await selectRun(await api("/api/runs",payload));
   notice("批次已就绪。");
 }));
@@ -275,6 +352,7 @@ for (const [task,title] of Object.entries(taskNames)) {
 window.addEventListener("hashchange",route);
 route();
 handle(async () => {
+  await phase2Config();
   await loadRuns();
   const lastId = sessionStorage.getItem("skinguard-current-run");
   if (lastId && [...$("#run-picker").options].some(option => option.value === lastId)) {
@@ -285,9 +363,11 @@ handle(async () => {
   for (const key of Object.keys(keys)) $("#config").append(node("dt",keys[key]),node("dd",config[key]));
   for (const [field,value] of Object.entries(config.preferences)) {
     $("#settings-form").elements[field].value = value;
-    $("#run-form").elements[field].value = value;
+    const input = $("#run-form").elements[field];
+    if (!input.dataset.edited) input.value = value;
   }
   $("#settings-form").hidden = false;
+  $("#run-form button[type=submit]").disabled = false;
 })();
 $("#settings-form").addEventListener("submit",handle(async e => {
   const values = Object.fromEntries(new FormData(e.currentTarget));
@@ -298,10 +378,40 @@ $("#settings-form").addEventListener("submit",handle(async e => {
 }));
 $("#secret-form").addEventListener("submit",handle(async e => {
   const input = e.currentTarget.elements.api_key;
-  try {await api("/api/secrets",{api_key:input.value}); notice("密钥已保存在本机。真实调用关闭。");}
+  try {await api("/api/secrets",{api_key:input.value}); notice("密钥已保存在本机。Phase 2 使用实验锁所选的配置。");}
   finally {input.value = "";}
 }));
 let resultLoaded = false;
+let secondResultsLoaded = false;
+async function secondResults() {
+  if (secondResultsLoaded) return;
+  const value = await api("/api/phase2/results");
+  if (!value.pad && !value.ddi && !value.llm) return;
+  secondResultsLoaded = true;
+  const panel = $("#phase2-results");
+  panel.hidden = false;
+  panel.replaceChildren(node("h3","第二阶段 · 探索性结果"));
+  if (value.pad) {
+    const table = node("table",null);
+    for (const [policy,r] of Object.entries(value.pad.low_budget)) {
+      const row = node("tr",null);
+      for (const val of [policy,r.captured_fn + "/" + r.initial_fn,r.spent + "/" + r.budget]) row.append(node("td",val));
+      table.append(row);
+    }
+    panel.append(node("p","PAD 低预算主点 · 捕获 FN / 原始 FN · 已用 B / 上限"),table);
+  }
+  if (value.llm) panel.append(node("p","真实 H2 · " + value.llm.H2 + " · 合法真实响应 " + value.llm.counts.valid_actual_responses));
+  if (value.ddi) {
+    panel.append(node("p","DDI 本地外部探索 · 图像尺度"));
+    const table = node("table",null);
+    for (const [group,r] of Object.entries(value.ddi.groups || {})) {
+      const row = node("tr",null);
+      for (const val of [group,r.registered,r.malignant,r.initial_fn,r.captured_fn]) row.append(node("td",val));
+      table.append(row);
+    }
+    panel.append(table);
+  }
+}
 async function lockedResults() {
   if (resultLoaded) return;
   const result = await api("/api/experiment");
@@ -309,8 +419,8 @@ async function lockedResults() {
   resultLoaded = true;
   const panel = $("#locked-results");
   panel.hidden = false;
-  panel.append(node("h3","PAD 内部测试 · 已锁定评估"),
-    node("p","H1 " + result.interpretation.H1 + "　｜　H2 真实调用待启用　｜　肤色分组仅描述性"));
+  panel.append(node("h3","Phase 1 · PAD 原内部测试"),
+    node("p","H1 " + result.interpretation.H1 + "　｜　该阶段未运行 H2　｜　肤色分组仅描述性"));
   const table = node("table",null);
   const title = node("thead",null);
   const heading = node("tr",null);
@@ -333,7 +443,10 @@ async function poll() {
     $("#worker").textContent = health.worker ? "后台 worker 在线" : "后台 worker 离线";
     await refreshRun();
     if (["#prepare","#evaluation"].includes(location.hash)) await jobs();
-    if (location.hash === "#evaluation") await lockedResults();
+    if (location.hash === "#evaluation") {
+      await lockedResults();
+      await secondResults();
+    }
   } catch (error) {notice(error.message,true);} finally {polling = false;}
 }
 poll();

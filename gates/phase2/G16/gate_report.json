@@ -1,0 +1,48 @@
+{
+  "gate": "G16",
+  "status": "pass",
+  "python_tests": 65,
+  "chrome_phase2": {
+    "checked": [
+      "第二阶段配置和锁可见",
+      "配置响应无凭证",
+      "已授权锁显示 DDI 与真实 PAD API",
+      "真实 PAD 固定低预算批次",
+      "候选、边界和预算可见",
+      "刷新恢复同一暂停批次",
+      "单步只预留 1 次视觉预算",
+      "实时病例不含参考真值",
+      "人工分支不覆盖自动轨迹",
+      "续跑且未超出共享预算",
+      "B=0 无视觉动作",
+      "封存后独立评估",
+      "ZIP 导出与结果页可用",
+      "真实校内动作可追溯且通过单步预算",
+      "DDI 本地真实单步"
+    ],
+    "count": 15,
+    "javascript_errors": [],
+    "failure": null,
+    "runtime": ".runtime/phase2-browser-1796920861385920061",
+    "scope": "authorized PAD numeric only and local DDI"
+  },
+  "chrome_phase1_regression": 16,
+  "video": {
+    "duration_seconds": 35.0,
+    "frames": 140,
+    "resolution": "1920x1080",
+    "sha256": "6b2c814a118076c25ae9f490a35ee04ff7c37a65dfda96dd1a285b24e7c6cba2",
+    "physical_forwards_observed": 16,
+    "cloud_requests": 0,
+    "audio": "none",
+    "contains_raw_images": false
+  },
+  "actual_web_LLM_single_step": true,
+  "DDI_local_step": true,
+  "crash_boundary": "pytest simulates interrupted reserved execution and checks once-only logical charge",
+  "platform": "Linux headless Chrome 1920x1080",
+  "windows": "launcher available; not run",
+  "local_final_regression": 13,
+  "api_ledger": "single canonical project ledger with 110 persisted cap",
+  "ddi_export": "aggregate.json / queue_counts.csv / report.md"
+}

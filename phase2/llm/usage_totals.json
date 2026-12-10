@@ -1,0 +1,47 @@
+{
+  "global_request_limit": 110,
+  "reserved_token_limit": 825000,
+  "total_attempts": 51,
+  "ledger_scopes": {
+    "phase2-g11-synthetic-smoke-v1": {
+      "attempts": 5,
+      "validated": 3,
+      "reported_tokens": 2227,
+      "usage_known_requests": 3,
+      "codes": {
+        "VALIDATED": 3,
+        "API_TRANSPORT_OUTCOME_UNKNOWN": 2
+      }
+    },
+    "phase2-pad-dev": {
+      "attempts": 24,
+      "validated": 24,
+      "reported_tokens": 18093,
+      "usage_known_requests": 24,
+      "codes": {
+        "VALIDATED": 24
+      }
+    },
+    "phase2-pad-test": {
+      "attempts": 21,
+      "validated": 19,
+      "reported_tokens": 14301,
+      "usage_known_requests": 19,
+      "codes": {
+        "VALIDATED": 19,
+        "API_RATE_LIMIT": 2
+      }
+    },
+    "phase2-pad-ui": {
+      "attempts": 1,
+      "validated": 1,
+      "reported_tokens": 756,
+      "usage_known_requests": 1,
+      "codes": {
+        "VALIDATED": 1
+      }
+    }
+  },
+  "actual_cost": "unknown",
+  "clinical_payloads": "PAD numeric only; no DDI"
+}

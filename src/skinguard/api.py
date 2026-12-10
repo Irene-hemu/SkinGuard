@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from .manual import configure_override
-from .versions import generation, require_generation
+from .versions import generation
 from .runtime import COST, demo_cases, make_run, queues, summary, transition
 from .store import Problem, Store, uid
 
@@ -39,6 +39,8 @@ class RunInput(BaseModel):
     multiplier: float = Field(1, ge=0, le=2)
     policy: str = "B3"
     split: str = "policy_validation"
+    phase: int = 1
+    dataset: str = "pad"
 
 
 def create_app(root=None):
@@ -85,6 +87,19 @@ def create_app(root=None):
             return ok({"status":"pending"})
         return ok(json.loads(path.read_text(encoding="utf-8")))
 
+    @app.get("/api/phase2")
+    def phase2_settings():
+        from .phase2_web import settings
+        return ok(settings(store.root)[1])
+
+    @app.get("/api/phase2/results")
+    def phase2_results():
+        base = Path(__file__).resolve().parents[2] / "phase2"
+        paths = {"pad":base/"results/primary_results.json","ddi":base/"ddi/summary.json",
+                 "llm":base/"results/llm_h2.json"}
+        return ok({name:json.loads(path.read_text(encoding="utf-8")) for name,path in paths.items()
+                   if path.is_file()})
+
     @app.get("/api/experiment/figure/{figure}")
     def experiment_figure(figure: str):
         if figure not in {"primary_capture","budget_capture"}:
@@ -97,7 +112,10 @@ def create_app(root=None):
     @app.get("/api/health")
     def health():
         from .worker import online
-        return ok({"database": "ready", "worker": online(store), "cloud": "optional_disabled"})
+        from .phase2_web import settings
+        phase2 = settings(store.root)[1]
+        return ok({"database":"ready","worker":online(store),
+                   "cloud":"phase2_authorized" if phase2["pad_cloud_authorized"] else "optional_disabled"})
 
     @app.get("/api/config")
     def config():
@@ -109,8 +127,11 @@ def create_app(root=None):
                 pass
         from .policy import local_profiles
         profiles = local_profiles(Path("../api/api"))
-        return ok({"dataset": "PAD-UFES-20", "auth": "loopback", "cloud": "optional_disabled",
-                   "ddi": "optional_disabled", "data_root": str(Path("../Data").resolve()),
+        from .phase2_web import settings
+        phase2 = settings(store.root)[1]
+        return ok({"dataset":"PAD-UFES-20","auth":"loopback",
+                   "cloud":"phase2_authorized" if phase2["pad_cloud_authorized"] else "optional_disabled",
+                   "ddi":"phase2_local" if phase2["ddi_ready"] else "optional_disabled","data_root": str(Path("../Data").resolve()),
                    "provider_profiles":len(profiles),
                    "secret_configured":(store.root / "local_secret").is_file() or any(p.get("key") for p in profiles),
                    "preferences": {k:preferences[k] for k in ("ratio", "multiplier")}})
@@ -140,8 +161,10 @@ def create_app(root=None):
     def config_check(request: Request):
         def check(_db):
             from .vision import model_status
+            from .phase2_web import settings
             return {"pad": (Path("../Data/PAD-UFES-20/metadata.csv").is_file()),
-                    "models": model_status(store.root), "cloud": "optional_disabled"}
+                     "models": model_status(store.root),
+                    "phase2":settings(store.root)[1]}
         return mutate(request, {}, check)
 
     @app.get("/api/runs")
@@ -152,6 +175,14 @@ def create_app(root=None):
     @app.post("/api/runs")
     def new_run(request: Request, body: RunInput):
         def create(db):
+            if body.phase == 2 and body.mode == "real":
+                from .phase2_web import build_run
+                run = build_run(store.root,body)
+                store.put(db,"run",run)
+                store.event(db,run["id"],"created",mode="real",phase=2,dataset=body.dataset)
+                return summary(run)
+            if body.phase != 1 or body.dataset != "pad":
+                raise Problem("INVALID_REQUEST","阶段及模式组合不支持",400)
             if body.mode not in {"demo", "real"} or body.policy not in {"B0", "B1", "B2", "B3", "B4", "B5", "A"}:
                 raise Problem("INVALID_REQUEST", "模式或策略未注册", 400)
             if body.mode == "real":
@@ -185,6 +216,14 @@ def create_app(root=None):
     def review_queue(id_: str):
         return ok(queues(load(id_)))
 
+    @app.get("/api/runs/{id_}/candidates")
+    def candidates(id_: str):
+        from .phase2_web import candidate_summary, capabilities
+        run = load(id_)
+        if run.get("phase") != 2:
+            return ok({"phase":1})
+        return ok(candidate_summary(run,capabilities(store.root,run)))
+
     @app.get("/api/runs/{id_}/events")
     def events(id_: str, after: int = 0):
         load(id_)
@@ -202,6 +241,12 @@ def create_app(root=None):
         run = load(id_)
         if run["mode"] != "real" or not any(c["id"] == case_id for c in run["cases"]):
             raise Problem("NOT_FOUND", "该病例没有真实图像", 404)
+        if run.get("dataset") == "ddi":
+            from .phase2_web import settings
+            from .phase2_ddi import image_bytes
+            data,media = image_bytes(store.root,case_id,view,
+                                     authorized=settings(store.root)[1]["ddi_authorized"])
+            return Response(data,media_type=media)
         from .vision import image_path
         return FileResponse(image_path(store.root, case_id, view))
 
@@ -231,9 +276,45 @@ def create_app(root=None):
             return record
         return mutate(request,body,fetch)
 
+    def export_ddi(run,format):
+        counts = {key:len(rows) for key,rows in queues(run).items()}
+        payload = {"schema_version":1,"scope":"DDI aggregate image-level local research",
+                   "run":summary(run),"queue_counts":counts}
+        if run["sealed"] and not run["human_modified"]:
+            with store.connect() as db:
+                for job in store.list(db,"job"):
+                    if job.get("options",{}).get("run_id")==run["id"] and job.get("result"):
+                        payload["aggregate_evaluation"] = job["result"]
+                        break
+        raw = json.dumps(payload,ensure_ascii=False,indent=2)
+        buf = io.StringIO()
+        writer = csv.writer(buf,lineterminator="\n")
+        writer.writerow(["queue","images"])
+        writer.writerows(counts.items())
+        report = "# DDI aggregate review\n\n"+"\n".join(f"- {k}: {v}" for k,v in counts.items())
+        if format=="json":
+            media,data = "application/json",raw
+        elif format=="csv":
+            media,data = "text/csv",buf.getvalue()
+        elif format=="md":
+            media,data = "text/markdown",report
+        elif format=="zip":
+            archive=io.BytesIO()
+            with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as files:
+                files.writestr("aggregate.json",raw)
+                files.writestr("queue_counts.csv",buf.getvalue())
+                files.writestr("report.md",report)
+            media,data="application/zip",archive.getvalue()
+        else:
+            raise Problem("INVALID_FORMAT","导出支持 JSON、CSV、Markdown 和 ZIP",400)
+        return Response(data,media_type=media,headers={
+            "Content-Disposition":f'attachment; filename="skinguard-ddi-aggregate-{run["id"]}.{format}"'})
+
     @app.get("/api/runs/{id_}/export")
     def export(id_: str, format: str = "json"):
         run = load(id_)
+        if run.get("dataset")=="ddi":
+            return export_ddi(run,format)
         output = {"schema_version": 1, "run": summary(run), "queues": queues(run)}
         media = "application/json"
         payload = json.dumps(output, ensure_ascii=False, indent=2)
@@ -278,7 +359,10 @@ def create_app(root=None):
         def change(db):
             run = store.get(db, "run", id_)
             if operation in {"start","step","resume","branch","seal","evaluate"}:
-                require_generation(store.root,run)
+                from .phase2_web import require_versions
+                require_versions(store.root,run)
+            if operation == "branch" and run.get("dataset")=="ddi" and body.get("roi"):
+                raise Problem("DDI_ROI_DISABLED","DDI 仅允许本地固定预处理审计")
             if operation == "evaluate":
                 if not run["sealed"] or run["human_modified"]:
                     raise Problem("EVALUATION_NOT_ALLOWED", "需要封存的自动运行")
@@ -289,7 +373,12 @@ def create_app(root=None):
                 action = body.get("next_action")
                 if action:
                     allowed = list(COST)
-                    if run["mode"] == "real":
+                    if run.get("phase") == 2:
+                        from .phase2_web import capabilities
+                        allowed = list(capabilities(store.root,run))
+                        if run.get("dataset") == "pad":
+                            allowed.append("lesion_crop_probe")
+                    elif run["mode"] == "real":
                         from .vision import runtime_capabilities
                         allowed = runtime_capabilities(store.root)
                     configure_override(result,body.get("case_id"),action,allowed)

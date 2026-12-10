@@ -27,10 +27,12 @@
         <h2>创建审计批次</h2>
         <form id="run-form">
           <label>数据模式<select name="mode"><option value="demo">DEMO · 合成病例</option><option value="real">REAL · PAD 开发批次</option></select></label>
+          <label id="phase-select" hidden>实验阶段<select name="phase"><option value="1">原版</option><option value="2">Phase 2 · 探索性</option></select></label>
+          <label id="dataset-select" hidden>数据集<select name="dataset"><option value="pad">PAD 开发验证</option><option value="ddi" disabled>DDI · 本地外部审计</option></select></label>
           <label>策略<select name="policy"><option value="B3">固定工具顺序</option><option value="B1">基础分数排序</option><option value="B2">基础与质量风险</option><option value="B4">随机动作</option><option value="B5">学习式动作</option><option value="A">合成 LLM · DEMO</option></select></label>
           <label>额外复核比例<input name="ratio" type="number" min="0" max="1" step=".1" value=".2" required></label>
-          <label>每例额外推理上限<input name="multiplier" type="number" min="0" max="2" step=".5" value="1" required></label>
-          <button type="submit">创建批次</button>
+          <label>每例额外推理上限<input name="multiplier" type="number" min="0" max="2" step=".25" value="1" required></label>
+          <button type="submit" disabled>创建批次</button>
         </form>
       </div>
       <div class="run-section">
@@ -44,6 +46,7 @@
           <button data-operation="start">启动</button><button data-operation="pause">暂停</button><button data-operation="step">单步</button>
           <button data-operation="resume">继续</button><button data-operation="cancel" class="secondary">取消</button>
         </div>
+        <div id="phase2-candidates" class="card" hidden></div>
         <div class="card table-card">
           <div class="queue-tabs" role="tablist" aria-label="复核队列">
             <button type="button" role="tab" data-queue="reviews" aria-selected="true">额外复核</button>
@@ -83,10 +86,11 @@
         <pre id="evaluation-result"></pre>
       </div>
       <div id="locked-results" class="card" hidden></div>
+      <div id="phase2-results" class="card" hidden></div>
     </section>
     <section id="settings" hidden>
       <div class="section-heading"><h2>设置</h2></div>
-      <div class="card"><h3>本地运行配置</h3><dl id="config"></dl>
+      <div class="card"><h3>本地运行配置</h3><dl id="config"></dl><dl id="phase2-status"></dl>
       <form id="settings-form" class="branch-fields" hidden>
         <label>默认额外复核比例<input name="ratio" type="number" min="0" max="1" step=".1" required></label>
         <label>默认额外推理倍数<input name="multiplier" type="number" min="0" max="2" step=".5" required></label>

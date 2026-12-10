@@ -8,3 +8,11 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px}dt{color:var(
 @media(max-width:720px){body{display:block}.sidebar{position:static;height:auto;padding:12px;gap:12px}.sidebar nav{display:flex;overflow-x:auto}.sidebar nav a{white-space:nowrap;padding:6px 8px}.connection{display:none}main{padding:15px}.metrics{gap:6px}.card{padding:12px}.table-card{padding:0}.metric strong{font-size:20px}.images{grid-template-columns:1fr}}
 
 .result-figure{display:block;max-width:100%;margin-top:14px;border-radius:7px}
+
+#phase2-candidates{margin-bottom:16px}
+#phase2-candidates h3{margin-top:0}
+#phase2-candidates ol{columns:2;margin-bottom:0}
+#phase2-candidates li{padding:3px 12px 3px 0}
+#phase2-status{display:grid;grid-template-columns:10em 1fr;gap:4px 14px}
+
+label[hidden],[hidden].card{display:none}

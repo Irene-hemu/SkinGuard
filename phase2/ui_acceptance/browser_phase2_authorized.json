@@ -1,0 +1,24 @@
+{
+  "checked": [
+    "第二阶段配置和锁可见",
+    "配置响应无凭证",
+    "已授权锁显示 DDI 与真实 PAD API",
+    "真实 PAD 固定低预算批次",
+    "候选、边界和预算可见",
+    "刷新恢复同一暂停批次",
+    "单步只预留 1 次视觉预算",
+    "实时病例不含参考真值",
+    "人工分支不覆盖自动轨迹",
+    "续跑且未超出共享预算",
+    "B=0 无视觉动作",
+    "封存后独立评估",
+    "ZIP 导出与结果页可用",
+    "真实校内动作可追溯且通过单步预算",
+    "DDI 本地真实单步"
+  ],
+  "count": 15,
+  "javascript_errors": [],
+  "failure": null,
+  "runtime": ".runtime/phase2-browser-1796920861385920061",
+  "scope": "authorized PAD numeric only and local DDI"
+}

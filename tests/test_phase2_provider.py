@@ -159,3 +159,17 @@ def test_persisted_global_request_cap_covers_other_namespaces(tmp_path):
     case, run = make_state()
     assert first.choose(case, run, [SECOND])[1]["status"] == "ok"
     assert second.choose(case, run, [SECOND])[1]["status"] == "budget_exhausted"
+
+
+def test_real_routes_cannot_open_secondary_or_lost_ledger(tmp_path, monkeypatch):
+    from skinguard import phase2_provider
+    from skinguard.store import Problem
+    canonical = tmp_path / "canonical"
+    canonical.mkdir()
+    monkeypatch.setattr(phase2_provider,"CANONICAL_LEDGER_ROOT",canonical)
+    with pytest.raises(Problem) as malformed:
+        LivePolicy(tmp_path / "alternate","live",authorized=True)
+    assert malformed.value.code=="NONCANONICAL_API_LEDGER"
+    with pytest.raises(Problem) as missing:
+        LivePolicy(canonical,"live",authorized=True)
+    assert missing.value.code=="API_LEDGER_REQUIRED"
