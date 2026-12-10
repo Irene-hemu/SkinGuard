@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PolicyDecision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "state_revision",
+    "action_id",
+    "parameter_profile",
+    "reason_code",
+    "reason",
+    "evidence_ids",
+    "stop_reason"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "action_id": {
+      "enum": [
+        "predict_second_model",
+        "stability_probe",
+        "lesion_crop_probe",
+        "retrieve_evidence",
+        "stop"
+      ]
+    },
+    "parameter_profile": {
+      "enum": [
+        "default_v1",
+        "stability_v1",
+        "crop_v1",
+        "local_bm25_v1"
+      ]
+    },
+    "reason_code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "maxItems": 8
+    },
+    "stop_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action_id": {
+            "const": "stop"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "stop_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

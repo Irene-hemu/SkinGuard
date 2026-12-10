@@ -1,0 +1,7 @@
+{
+  "gate": "P6",
+  "status": "degraded",
+  "stub_invalid_rejected": 100,
+  "cloud_enabled": false,
+  "reason": "按 PAD 优先决定，真实校内 API 请求尚未启用"
+}

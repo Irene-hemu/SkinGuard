@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DecisionContext",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "state_revision",
+    "branch_id",
+    "base_prediction",
+    "p_malignant",
+    "observed_results",
+    "admissible_actions",
+    "remaining_budget"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "case_id": {
+      "type": "string"
+    },
+    "branch_id": {
+      "type": "string"
+    },
+    "state_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "base_prediction": {
+      "const": 0
+    },
+    "p_malignant": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blur_metric": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "overexposed_fraction": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "underexposed_fraction": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "aspect_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "unknown",
+            "invalid"
+          ]
+        }
+      }
+    },
+    "observed_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "result_id",
+          "action_id",
+          "status",
+          "values"
+        ],
+        "properties": {
+          "result_id": {
+            "type": "string"
+          },
+          "action_id": {
+            "enum": [
+              "predict_second_model",
+              "stability_probe",
+              "lesion_crop_probe",
+              "retrieve_evidence",
+              "stop"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable",
+              "failed",
+              "invalid"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "p_malignant": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "probe_probabilities": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "std": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "max_abs_delta": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "crop_fraction": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 5
+              }
+            }
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "risk_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "risk_model_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "admissible_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action_id",
+          "parameter_profile",
+          "visual_forwards"
+        ],
+        "properties": {
+          "action_id": {
+            "enum": [
+              "predict_second_model",
+              "stability_probe",
+              "lesion_crop_probe",
+              "retrieve_evidence",
+              "stop"
+            ]
+          },
+          "parameter_profile": {
+            "type": "string"
+          },
+          "visual_forwards": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "remaining_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visual_forwards",
+        "tool_calls",
+        "llm_requests"
+      ],
+      "properties": {
+        "visual_forwards": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tool_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retrieval_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "llm_requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "llm_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
