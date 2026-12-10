@@ -204,8 +204,8 @@ def fingerprints():
     return {str(path):corpus_sha(path) for path in files}
 
 
-def freeze(*, ddi=False, pad_cloud=False, llm_cap=0, profile_index=0):
-    path = OUT/"experiment_lock.json"
+def freeze(*, ddi=False, pad_cloud=False, llm_cap=0, profile_index=0, path=None):
+    path = Path(path) if path else OUT/"experiment_lock.json"
     if path.exists():
         raise Problem("PHASE2_ALREADY_LOCKED","第二阶段实验锁已存在")
     manifest = load_json(OUT/"baselines/manifest.json")
@@ -218,7 +218,9 @@ def freeze(*, ddi=False, pad_cloud=False, llm_cap=0, profile_index=0):
         "inputs":fingerprints(),"development_manifest_sha256":corpus_sha(OUT/"baselines/manifest.json"),
         "status":"exploratory","pad_test":"already_unblinded","ddi_historical_exposure":"yes_or_unknown",
         "rounding":manifest["rounding"],"recipes":list(recipes()),"seed":20261210,
-        "h3":{"comparison":"Boundary_vs_Random_and_Fixed-first","tool":SECOND,"main":{"ratio":.2,"multiplier":.5}},
+        "h3":{"comparison":"development_selected_vs_Random_and_Fixed-first",
+              "development_selected":manifest["selected"]["h3_best_development"],
+              "tool":SECOND,"main":{"ratio":.2,"multiplier":.5}},
         "h2":{"selected":manifest["selected"]["h2_strong_non_llm"],
               "matched":"Shortlist-fixed","authorized_numeric_pad":pad_cloud,"approved_request_cap":llm_cap,
               "profile_index":profile_index,"llm":"case_local_with_boundary_lead",
@@ -233,12 +235,13 @@ def freeze(*, ddi=False, pad_cloud=False, llm_cap=0, profile_index=0):
         "estimand":"conditional_on_frozen_observations_scores","paired_repeats":2000,
     }
     write_json(path,config)
-    write_json(OUT/"policies/policy_lock.json",config)
+    if path == OUT/"experiment_lock.json":
+        write_json(OUT/"policies/policy_lock.json",config)
     print(encode({"sha256":corpus_sha(path),"ddi":ddi,"pad_cloud":pad_cloud}))
 
 
-def require_lock():
-    path = OUT/"experiment_lock.json"
+def require_lock(path=None):
+    path = Path(path or os.environ.get("SKINGUARD_PHASE2_LOCK",OUT/"experiment_lock.json"))
     lock = load_json(path)
     if lock["inputs"] != fingerprints():
         raise Problem("PHASE2_LOCK_INPUT_MISMATCH","实验指纹与第二阶段锁不匹配")
@@ -256,7 +259,9 @@ def evaluate_pad():
             key = policy + "/" + ("second_only" if tools == [SECOND] else "both")
             selection[key] = (run,metrics)
     intervals = {}
+    selected_name = lock["h3"]["development_selected"]
     pairs = [
+       (selected_name+"_selected_vs_Fixed-first",selected_name+"/second_only","Fixed-first/second_only"),
        ("Boundary_vs_Fixed-first","Boundary/second_only","Fixed-first/second_only"),
        ("Boundary_vs_High-risk","Boundary/second_only","High-risk/second_only"),
        ("C6_vs_C0","C6/both","C0/both"),
@@ -313,10 +318,11 @@ def main():
     parser.add_argument("--pad-cloud",action="store_true")
     parser.add_argument("--llm-cap",type=int,default=0)
     parser.add_argument("--profile-index",type=int,default=0)
+    parser.add_argument("--lock",type=Path)
     arguments = parser.parse_args()
     if arguments.phase == "freeze":
         freeze(ddi=arguments.ddi,pad_cloud=arguments.pad_cloud,llm_cap=arguments.llm_cap,
-               profile_index=arguments.profile_index)
+               profile_index=arguments.profile_index,path=arguments.lock)
     else:
         {"dev":dev,"pad":evaluate_pad}[arguments.phase]()
 
