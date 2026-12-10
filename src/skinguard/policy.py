@@ -85,19 +85,28 @@ def local_profiles(path):
     keys = {"模型名称":"name","模型编码":"model","API地址":"url","API 地址":"url","端点地址":"url","API Key":"key"}
     if not path.is_file():
         return items
+    pending = None
     for line in path.read_text(encoding="utf-8").splitlines():
-        field, delimiter, value = line.replace("：",":").partition(":")
-        if not delimiter:
+        line = line.strip()
+        if not line:
             continue
-        label = keys.get(field.strip())
+        field, delimiter, value = line.replace("：",":",1).partition(":")
+        label = keys.get(field.strip()) if delimiter else None
         if label == "name":
             if current:
                 items.append(current)
             current = {}
         if label:
-            current[label] = value.strip()
-        elif value.strip().startswith("https://"):
-            current["url"] = value.strip()
+            if value.strip():
+                current[label] = value.strip()
+                pending = None
+            else:
+                pending = label
+        elif pending:
+            current[pending] = line
+            pending = None
+        elif line.startswith("https://"):
+            current["url"] = line
     if current:
         items.append(current)
     return items

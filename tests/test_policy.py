@@ -32,3 +32,16 @@ def test_policy_boundary_100_variants():
             validate_decision(json.dumps(raw),visible)
     with pytest.raises(ValueError):
         validate_decision(valid.replace('{"action_id":','{"action_id":"stop","action_id":'),visible)
+
+
+def test_provider_config_reads_inline_and_multiline_credentials(tmp_path):
+    from skinguard.policy import local_profiles
+    path = tmp_path / "provider"
+    path.write_text(
+        "模型名称：one\n端点地址：https://example.com/one\n模型编码：a\nAPI Key:\nfixture-one\n"
+        "模型名称：two\n端点地址：https://example.com/two\n模型编码：b\nAPI Key: fixture-two\n",
+        encoding="utf-8",
+    )
+    profiles = local_profiles(path)
+    assert [p["key"] for p in profiles] == ["fixture-one","fixture-two"]
+    assert [p["model"] for p in profiles] == ["a","b"]
