@@ -28,3 +28,5 @@ BME1322 人工智能课程研究原型。在固定基础预测后，以额外逐
 - `gates/P7/gate_report.json` 记录 16 个 Chrome 用例，包括 REAL 模型单步与人工 ROI 分支。DEMO 截图随仓库保留。
 - `video.mp4` 是本机保留的 34 秒 1920×1080 REAL 工作台录像素材，提交版待加入成员人声。
 - 在现有训练目录运行 `PYTHONPATH=src python scripts/verify_experiment.py`，可重验 95 份本地封存轨迹及主指标。原始正式运行的科研代码和锁定配方保存在提交 `32018ba`，封存轨迹与隔离真值位于忽略目录。
+
+在全新 Linux x86-64 环境，可以用 Python 3.11 创建 `.venv` 并安装 `requirements-cpu.lock`。这套依赖已实测通过 47 项测试、两套真实编码器各一图加载和启动器检查。科研结果使用 P3 记录的原运行环境。

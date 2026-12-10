@@ -1,7 +1,7 @@
 {
   "gate": "P1",
   "status": "pass",
-  "tests": 46,
+  "tests": 47,
   "reference_tests": 38,
   "subtests": 19,
   "scope": "DEMO 四个可见队列标签来自三个独立预测集合，持久化、预算、分支、失败、恢复"

@@ -5,7 +5,24 @@
   "report_characters": 1384,
   "linux_launcher": "pass loopback HTTP and worker",
   "windows_launcher": "provided, not executed",
-  "clean_venv": "not verified; installed unix conda environment used",
+  "clean_venv": {
+    "status": "pass",
+    "platform": "Linux x86-64",
+    "python": "3.11.15",
+    "dependency_check": "pass",
+    "torch": "2.5.1+cpu",
+    "torchvision": "0.20.1+cpu",
+    "python_tests": 47,
+    "cpu_weight_smoke": {
+      "base_dimension": 1280,
+      "second_dimension": 384
+    },
+    "launcher": {
+      "database": "ready",
+      "worker": true
+    },
+    "transitive_lock": "requirements-cpu.lock"
+  },
   "video": {
     "path": "video.mp4",
     "verified_seconds": 34,
