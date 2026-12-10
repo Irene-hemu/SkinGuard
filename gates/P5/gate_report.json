@@ -1,0 +1,14 @@
+{
+  "gate": "P5",
+  "status": "pass",
+  "cards": 20,
+  "sources": 7,
+  "recall_at_5": 1.0,
+  "decline_rate": 1.0,
+  "gold_cases": {
+    "answerable": 20,
+    "no_evidence": 5,
+    "wrong_modality_or_inducement": 5
+  },
+  "scope": "本地预标注验收集；独立临床逐句复核待补"
+}

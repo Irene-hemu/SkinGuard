@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvidenceCard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_id",
+    "chunk_id",
+    "canonical_url",
+    "title",
+    "evidence_scope",
+    "modality",
+    "text_hash",
+    "short_summary",
+    "may_modify_numeric_risk",
+    "status"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chunk_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "canonical_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "title": {
+      "type": "string"
+    },
+    "pmid": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pmcid": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "doi": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "license": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "acquired_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence_scope": {
+      "const": "general_knowledge"
+    },
+    "modality": {
+      "enum": [
+        "clinical_photo",
+        "dermoscopy",
+        "mixed",
+        "methodological",
+        "unknown"
+      ]
+    },
+    "text_hash": {
+      "type": "string"
+    },
+    "short_summary": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "may_modify_numeric_risk": {
+      "const": false
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "unavailable",
+        "no_evidence",
+        "invalid"
+      ]
+    }
+  }
+}
