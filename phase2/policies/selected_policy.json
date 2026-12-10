@@ -1,0 +1,1 @@
+{"dataset":"PAD policy_validation","development_fn":11,"h2_main":{"b_per_negative":0.5,"k_ratio":0.2},"h2_same_initial_candidate":"Shortlist-fixed","h2_strong_non_llm":"Shortlist-fixed","h3_best_development":"High-risk","h3_tool":"predict_second_model","selection_exploratory":true}
