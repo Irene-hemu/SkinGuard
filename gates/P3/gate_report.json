@@ -1,0 +1,66 @@
+{
+  "gate": "P3",
+  "status": "pass",
+  "encoders": {
+    "checks": [
+      {
+        "device": "cpu",
+        "embedding_dim": 1280,
+        "max_abs_delta": 0.0,
+        "model": "base",
+        "smoke_seconds": 0.46975409612059593
+      },
+      {
+        "device": "cpu",
+        "embedding_dim": 384,
+        "max_abs_delta": 0.0,
+        "model": "second",
+        "smoke_seconds": 0.570286413654685
+      }
+    ],
+    "count": 1891,
+    "dino_revision": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+    "status": "ready",
+    "torch": "2.5.1+cu124",
+    "torchvision": "0.20.1+cu124",
+    "transform": "official_resize256_center224_v1",
+    "version": "7c1e802232f306fa0978a4e5c51a9c1af6efd3474a1b342be5f3af4466c0ccc8",
+    "weights": {
+      "dinov2_vits14_pretrain.pth": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+      "efficientnet_b0_rwightman-7f5810bc.pth": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934"
+    }
+  },
+  "models": {
+    "base": {
+      "C": 0.1,
+      "artifact_version": "7c1e802232f306fa0978a4e5c51a9c1af6efd3474a1b342be5f3af4466c0ccc8",
+      "calibration_n": 196,
+      "encoder_hash": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+      "head_hash": "20c7150544f803b3520bf7ffb3e52b0cfc28b12fd0f1a282b2bf701636187505",
+      "nll": 0.5152686008699138,
+      "sensitivity": 0.9080459770114943,
+      "specificity": 0.4954128440366973,
+      "status": "ready",
+      "temperature": 2.7406239711170364,
+      "threshold": 0.29498494140164083,
+      "transform": "official_resize256_center224_v1",
+      "uncalibrated_nll": 0.6896385234858006
+    },
+    "second": {
+      "C": 0.1,
+      "artifact_version": "7c1e802232f306fa0978a4e5c51a9c1af6efd3474a1b342be5f3af4466c0ccc8",
+      "calibration_n": 196,
+      "encoder_hash": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+      "head_hash": "ae6ab0af7cabf0127f07319225961ac093d2d84a68acbff93c50c6134322b92b",
+      "nll": 0.42637280236472486,
+      "sensitivity": 0.9080459770114943,
+      "specificity": 0.6238532110091743,
+      "status": "ready",
+      "temperature": 1.340737754336463,
+      "threshold": 0.29620934818488637,
+      "transform": "official_resize256_center224_v1",
+      "uncalibrated_nll": 0.43819302497113993
+    }
+  },
+  "prediction_count": 1891
+}
