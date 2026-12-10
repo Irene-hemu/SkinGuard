@@ -48,7 +48,7 @@ def report_receipts(receipts):
             "valid_actual_responses":sum(r["status"]=="ok" for r in sent),
             "http_responses":sum(r.get("http_status") is not None for r in sent),
             "fallback_or_blocked":sum(r["status"]!="ok" for r in receipts),
-            "status":dict(Counter(r["code"] for r in receipts)),
+            "decision_codes":dict(Counter(r["code"] for r in receipts)),
             "models":sorted({r["model_actual"] for r in sent if r.get("model_actual")}),
             "tokens_reported_sum":sum(tokens) if tokens else None,
             "usage_reported_requests":len(tokens),"cost":"unknown"}
@@ -91,8 +91,11 @@ def dev_pilot(cap):
                        "privacy":"PAD rounded numerical features and ephemeral tokens only"}
     public_decisions(run,OUT/"llm/pilot_receipts.jsonl")
     write_json(OUT/"llm/pilot_summary.json",receipt)
+    smoke = load_json(OUT/"llm/fifth_synthetic_smoke.json")
     gate("G11","pass" if status["valid_actual_responses"] >= 20 and result["case_coverage"] else "partial",
-         smoke="phase2/llm/smoke_receipts.jsonl",pilot="phase2/llm/pilot_summary.json",**status)
+         smoke="phase2/llm/smoke_receipts.jsonl",pilot="phase2/llm/pilot_summary.json",
+         synthetic_attempts=smoke["total_attempts"],synthetic_validated=smoke["valid_responses"],
+         real_local_tool_actions=result["attempts"],**status)
     print(encode(receipt))
 
 
@@ -115,6 +118,8 @@ def test_h2():
     y = load_json(ROOT/"data/truth/internal_test.json")
     table = {name:summary(run,y) for name,run in results.items()}
     counts = report_receipts(results["LLM"]["llm_receipts"])
+    table["LLM"].update(llm_requests=counts["requests_reserved_and_attempted"],
+                        llm_tokens=counts["tokens_reported_sum"])
     ci = {}
     for baseline in set(recipes)-{"LLM"}:
         interval = paired_interval(results["LLM"],results[baseline],y)
