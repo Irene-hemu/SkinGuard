@@ -1,0 +1,23 @@
+{
+  "gate": "G14",
+  "status": "blocked",
+  "reason": "本地 DDI 研究授权待用户明确确认",
+  "real_ddi_inference": false,
+  "data_audit": "phase2/ddi/data_audit.json",
+  "registered_images": 656,
+  "groups": {
+    "III–IV": {
+      "malignant": 74,
+      "registered": 241
+    },
+    "I–II": {
+      "malignant": 49,
+      "registered": 208
+    },
+    "V–VI": {
+      "malignant": 48,
+      "registered": 207
+    }
+  },
+  "patient_id_available": false
+}

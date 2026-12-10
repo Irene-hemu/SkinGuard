@@ -1,0 +1,5 @@
+comparison,left_capture,right_capture,same_cases,valid,undefined,capture_delta_ci95,scope
+High-risk_selected_vs_Fixed-first,5,6,17,2000,0,"[-0.38095238095238093, 0.1875]",conditional_on_frozen_observations_scores
+Boundary_vs_Fixed-first,6,6,16,2000,0,"[-0.26666666666666666, 0.3]",conditional_on_frozen_observations_scores
+Boundary_vs_High-risk,6,5,22,2000,0,"[0.0, 0.3333333333333333]",conditional_on_frozen_observations_scores
+C6_vs_C0,6,4,12,2000,0,"[-0.1334090909090909, 0.461666666666666]",conditional_on_frozen_observations_scores

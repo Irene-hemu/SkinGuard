@@ -1,0 +1,11 @@
+{
+  "gate": "G15",
+  "status": "partial",
+  "pad_local": "complete",
+  "pad_status": "exploratory_already_unblinded",
+  "H2": "blocked_actual_PAD_payload_not_authorized",
+  "lock_sha256": "aaf6ba7aadb953380c7893c42b7f09273b9fa906ca4c63c1022fcf0459fe6b7c",
+  "real_pad_summary_requests": 0,
+  "ddi": "blocked_pending_research_authorization",
+  "approval_review": "真实 PAD 数值摘要试跑被自动审批拦截，已向用户请求明确批准；未发送任何 PAD 请求"
+}

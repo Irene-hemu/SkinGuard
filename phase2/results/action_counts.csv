@@ -1,0 +1,15 @@
+policy,action,status,count
+C2/both,predict_second_model,ok,62
+C3/both,predict_second_model,ok,62
+C4/both,predict_second_model,ok,62
+C5/both,predict_second_model,ok,62
+C6/both,predict_second_model,ok,53
+C6/both,stability_probe,ok,3
+C7/both,stability_probe,ok,20
+Random/second_only,predict_second_model,ok,62
+High-risk/second_only,predict_second_model,ok,62
+Boundary/second_only,predict_second_model,ok,62
+Fixed-first/second_only,predict_second_model,ok,62
+C6/second_only,predict_second_model,ok,62
+Shortlist-fixed/both,predict_second_model,ok,38
+Shortlist-fixed/both,stability_probe,ok,8

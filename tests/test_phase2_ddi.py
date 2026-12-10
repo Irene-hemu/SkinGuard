@@ -92,7 +92,7 @@ def test_ddi_runtime_manifest_excludes_labels_and_preserves_unscored(tmp_path, m
     monkeypatch.setattr(phase2_ddi, "model_bindings", lambda _: bindings)
     monkeypatch.setattr(vision, "fitted", lambda *_: {"threshold": .5, "temperature": 1})
     monkeypatch.setattr(vision, "load_encoder", lambda *_: (None, None))
-    monkeypatch.setattr(vision, "ready_features", lambda _, __, images: np.full(len(images), -1.0))
+    monkeypatch.setattr(vision, "ready_features", lambda _, __, ___, images: np.full(len(images), -1.0))
     monkeypatch.setattr(vision, "raw_logits", lambda _, values: values)
     result = phase2_ddi.prepare_ddi(root, data, authorized=True, lock_path=lock)
     assert result["failures"] == {"MISSING_IMAGE": 1}
