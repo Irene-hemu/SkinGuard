@@ -1,0 +1,97 @@
+{
+  "gate": "P8",
+  "status": "pass",
+  "engineering": "locked before unblinding",
+  "formal_recipes": 75,
+  "random_seeds": 20,
+  "primary_counts": {
+    "B0": {
+      "registered": 379,
+      "initial_fn": 15,
+      "captured_fn": 5,
+      "spent": 0
+    },
+    "B1": {
+      "registered": 379,
+      "initial_fn": 15,
+      "captured_fn": 4,
+      "spent": 0
+    },
+    "B2": {
+      "registered": 379,
+      "initial_fn": 15,
+      "captured_fn": 2,
+      "spent": 0
+    },
+    "B3": {
+      "registered": 379,
+      "initial_fn": 15,
+      "captured_fn": 9,
+      "spent": 125
+    },
+    "B4": {
+      "registered": 379,
+      "initial_fn": 15,
+      "captured_fn": 4,
+      "spent": 125
+    },
+    "B5": {
+      "registered": 379,
+      "initial_fn": 15,
+      "captured_fn": 9,
+      "spent": 125
+    },
+    "REF": {
+      "registered": 379,
+      "initial_fn": 15,
+      "captured_fn": 8,
+      "spent": 500
+    }
+  },
+  "research": {
+    "H1": "不确定",
+    "H2": "blocked_real_llm_disabled",
+    "fairness": "描述性分析，参考肤色分组事件数不足",
+    "random_20_seed_mean": 0.22333333333333333
+  },
+  "paired": {
+    "B1": {
+      "capture_delta_ci95": [
+        0.0,
+        0.6666666666666666
+      ],
+      "group_residual_delta_ci95": {
+        "III–IV": [
+          -0.09803921568627451,
+          0.0
+        ],
+        "I–II": [
+          -0.06779661016949153,
+          0.008932629870129848
+        ]
+      },
+      "scope": "conditional_on_frozen_observations_scores",
+      "undefined": 0,
+      "valid": 2000
+    },
+    "B2": {
+      "capture_delta_ci95": [
+        0.1111111111111111,
+        0.75
+      ],
+      "group_residual_delta_ci95": {
+        "III–IV": [
+          -0.10638297872340426,
+          0.0
+        ],
+        "I–II": [
+          -0.08,
+          0.0072546113306982424
+        ]
+      },
+      "scope": "conditional_on_frozen_observations_scores",
+      "undefined": 0,
+      "valid": 2000
+    }
+  }
+}
