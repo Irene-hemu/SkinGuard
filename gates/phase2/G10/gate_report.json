@@ -1,0 +1,57 @@
+{
+  "gate": "G10",
+  "status": "pass",
+  "parent_receipts_verified": 95,
+  "primary": {
+    "B2_B1_review_intersection": 19,
+    "B2_FN_gained": 0,
+    "B2_FN_lost": 2,
+    "B3_B5_FN_intersection": 9,
+    "B3_B5_review_intersection": 23,
+    "B3_B5_review_jaccard": 0.8518518518518519,
+    "B3_B5_swapped_diagnoses": {
+      "B3_only": {
+        "ACK": 2
+      },
+      "B5_only": {
+        "ACK": 2
+      }
+    },
+    "B3_only_FN": 0,
+    "B5_FN_unobserved_DINO": 2,
+    "B5_only_FN": 0,
+    "accuracy": 0.6912928759894459,
+    "both_review_queues_total": 279,
+    "budget": 125,
+    "cohort_size": 379,
+    "confusion": {
+      "FN": 15,
+      "FP": 102,
+      "TN": 110,
+      "TP": 152
+    },
+    "false_negative": 15,
+    "initial_negative": 125,
+    "k": 25,
+    "sensitivity": 0.9101796407185628,
+    "specificity": 0.5188679245283019
+  },
+  "observable_boundary": {
+    "blacklisted_key_matches_in_frozen_cases_or_observations": 0,
+    "first_phase_remote_real_requests": 0,
+    "injected_sentinel_visible_in_schema_filtered_context": false,
+    "legacy_context_accepts_schema": true,
+    "sealed_case_count_audited": 379
+  },
+  "remaining": "近重复与拍摄代理人工审查未完成",
+  "outputs": [
+    "phase2/audit/reproduction.json",
+    "phase2/audit/action_breakdown.csv",
+    "phase2/audit/case_comparison.csv",
+    "phase2/audit/risk_head_diagnostics.csv",
+    "phase2/audit/pad_metadata_audit.csv",
+    "phase2/audit/leakage_audit.md",
+    "phase2/audit/root_cause.md",
+    "phase2/audit/cold_warm_probe.csv"
+  ]
+}

@@ -1,0 +1,13 @@
+policy,tool,calls,failed,logical_forwards,physical_forwards,cache_hits,total_tool_receipt_seconds,negatives,count_mask_empty,count_mask_second,count_mask_stability,count_mask_both,run_spent,budget,cursor
+B1,predict_second_model,0,0,0,0,0,0,125,125,0,0,0,0,125,250
+B1,stability_probe,0,0,0,0,0,0,125,125,0,0,0,0,125,250
+B2,predict_second_model,0,0,0,0,0,0,125,125,0,0,0,0,125,250
+B2,stability_probe,0,0,0,0,0,0,125,125,0,0,0,0,125,250
+B3,predict_second_model,125,0,125,0,125,0.026614775881171227,125,0,125,0,0,125,125,250
+B3,stability_probe,0,0,0,0,0,0,125,0,125,0,0,125,125,250
+B5,predict_second_model,104,0,104,0,104,0.021397411823272705,125,14,104,7,0,125,125,250
+B5,stability_probe,7,0,21,0,7,0.0016374234110116959,125,14,104,7,0,125,125,250
+REF,predict_second_model,125,0,125,0,125,0.025091025978326797,125,0,0,0,125,500,500,250
+REF,stability_probe,125,0,375,123,84,10.23920776695013,125,0,0,0,125,500,500,250
+B5_without_stability,predict_second_model,119,0,119,0,119,0.02542273886501789,125,6,119,0,0,119,125,250
+B5_without_stability,stability_probe,0,0,0,0,0,0,125,6,119,0,0,119,125,250

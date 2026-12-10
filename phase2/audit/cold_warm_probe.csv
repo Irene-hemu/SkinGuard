@@ -1,0 +1,5 @@
+tool,stage,wall_seconds,receipt_seconds,cache_hit,physical_forwards,logical_forwards_at_reservation
+predict_second_model,cold_first_in_process,0.6814649309962988,0.681208360940218,False,1,1
+predict_second_model,warm_tool_cache,0.00023402273654937744,0.0002313554286956787,True,0,1
+stability_probe,cold_first_in_process,0.5945809483528137,0.5943459011614323,False,3,3
+stability_probe,warm_tool_cache,0.0002680271863937378,0.000264609232544899,True,0,3
