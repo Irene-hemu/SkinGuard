@@ -1,0 +1,124 @@
+{
+  "scope": "local_external_exploratory_image_level",
+  "strategy": "Boundary",
+  "budget": 62,
+  "groups": {
+    "I–II": {
+      "registered": 208,
+      "malignant": 49,
+      "negative": 33,
+      "initial_fn": 10,
+      "captured_fn": 2,
+      "residual_fn": 8,
+      "review_count": 7
+    },
+    "III–IV": {
+      "registered": 241,
+      "malignant": 74,
+      "negative": 38,
+      "initial_fn": 11,
+      "captured_fn": 1,
+      "residual_fn": 10,
+      "review_count": 7
+    },
+    "V–VI": {
+      "registered": 207,
+      "malignant": 48,
+      "negative": 53,
+      "initial_fn": 15,
+      "captured_fn": 3,
+      "residual_fn": 12,
+      "review_count": 10
+    }
+  },
+  "policies": [
+    {
+      "policy": "B0",
+      "multiplier": "1.0",
+      "captured_fn": 5,
+      "spent": 0,
+      "budget": 124,
+      "review_count": 24
+    },
+    {
+      "policy": "B1",
+      "multiplier": "1.0",
+      "captured_fn": 8,
+      "spent": 0,
+      "budget": 124,
+      "review_count": 24
+    },
+    {
+      "policy": "B2",
+      "multiplier": "1.0",
+      "captured_fn": 8,
+      "spent": 0,
+      "budget": 124,
+      "review_count": 24
+    },
+    {
+      "policy": "B3",
+      "multiplier": "1.0",
+      "captured_fn": 6,
+      "spent": 124,
+      "budget": 124,
+      "review_count": 24
+    },
+    {
+      "policy": "B5",
+      "multiplier": "1.0",
+      "captured_fn": 8,
+      "spent": 54,
+      "budget": 124,
+      "review_count": 24
+    },
+    {
+      "policy": "C2",
+      "multiplier": "1.0",
+      "captured_fn": 13,
+      "spent": 124,
+      "budget": 124,
+      "review_count": 24
+    },
+    {
+      "policy": "C3",
+      "multiplier": "1.0",
+      "captured_fn": 12,
+      "spent": 124,
+      "budget": 124,
+      "review_count": 24
+    },
+    {
+      "policy": "Boundary",
+      "multiplier": "0.5",
+      "captured_fn": 6,
+      "spent": 62,
+      "budget": 62,
+      "review_count": 24
+    },
+    {
+      "policy": "B1",
+      "multiplier": "0.5",
+      "captured_fn": 8,
+      "spent": 0,
+      "budget": 62,
+      "review_count": 24
+    },
+    {
+      "policy": "C2",
+      "multiplier": "0.5",
+      "captured_fn": 9,
+      "spent": 62,
+      "budget": 62,
+      "review_count": 24
+    },
+    {
+      "policy": "B5",
+      "multiplier": "0.5",
+      "captured_fn": 8,
+      "spent": 54,
+      "budget": 62,
+      "review_count": 24
+    }
+  ]
+}

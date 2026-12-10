@@ -1,11 +1,1 @@
-{
-  "gate": "G15",
-  "status": "partial",
-  "pad_local": "complete",
-  "pad_status": "exploratory_already_unblinded",
-  "H2": "blocked_actual_PAD_payload_not_authorized",
-  "lock_sha256": "aaf6ba7aadb953380c7893c42b7f09273b9fa906ca4c63c1022fcf0459fe6b7c",
-  "real_pad_summary_requests": 0,
-  "ddi": "blocked_pending_research_authorization",
-  "approval_review": "真实 PAD 数值摘要试跑被自动审批拦截，已向用户请求明确批准；未发送任何 PAD 请求"
-}
+{"H2":"not_supported_under_main_budget","PAD":"exploratory_previously_unblinded","counts":{"cost":"unknown","decision_codes":{"API_RATE_LIMIT":2,"CIRCUIT_OPEN":25,"VALIDATED":19},"fallback_or_blocked":27,"http_responses":21,"models":["deepseek-pro"],"requests_reserved_and_attempted":21,"tokens_reported_sum":14301,"usage_reported_requests":19,"valid_actual_responses":19},"gate":"G15","lock_sha256":"1611717fb0a2d0dfdc801914a39685614751ed6d54b16677d6b2510817bab3d5","status":"pass"}

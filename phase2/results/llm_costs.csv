@@ -1,0 +1,3 @@
+policy,budget,spent,physical_forwards,cache_hits,tool_seconds,llm_fallback_decisions,llm_http_attempts,llm_tokens_known
+Shortlist-fixed,62,62,0,46,0.011363644152879715,0,0,
+LLM,62,62,0,46,0.012041488662362099,27,21,14301
