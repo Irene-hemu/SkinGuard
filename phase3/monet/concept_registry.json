@@ -1,0 +1,24 @@
+{
+  "version": "clinical_photo_candidates_v1",
+  "modality": "clinical_photo",
+  "language": "en",
+  "method": "project-authored English prompts using SkinCon terminology or explicitly custom appearance candidates",
+  "sources": {
+    "skincon": "https://skincon-dataset.github.io/",
+    "monet": "https://doi.org/10.1038/s41591-024-02887-x"
+  },
+  "concepts": [
+    {"id":"scale","label":"表面鳞屑","prompt":"A clinical photograph of a skin lesion with visible surface scale.","definition":"皮损表面可见片状脱屑。图像压缩或反光使表面不可判读时标记 uncertain。","basis":"SkinCon Scale","validated":false},
+    {"id":"crust","label":"表面结痂","prompt":"A clinical photograph of a skin lesion with visible crust on its surface.","definition":"皮损表面有可见干涸痂状覆盖。无法与鳞屑、反光或拍摄干扰区分时标记 uncertain。","basis":"SkinCon Crust","validated":false},
+    {"id":"erosion","label":"糜烂样表面","prompt":"A clinical photograph of a skin lesion with a visible superficial erosion.","definition":"可辨认表面浅层破损的外观。仅凭照片无法确认深度时保留 uncertain。","basis":"SkinCon Erosion","validated":false},
+    {"id":"ulcer","label":"溃疡样表面","prompt":"A clinical photograph of a skin lesion with a visible ulcerated surface.","definition":"可辨认凹陷的组织缺损外观。与浅层糜烂难区分时保留 uncertain。","basis":"SkinCon Ulcer","validated":false},
+    {"id":"erythema","label":"红斑样颜色","prompt":"A clinical photograph of a skin lesion with redness compared with adjacent skin.","definition":"相邻皮肤参照下可辨认红色改变。照明偏色或周围皮肤不可见时保留 uncertain。","basis":"SkinCon Erythema","validated":false},
+    {"id":"pigmented","label":"可见色素","prompt":"A clinical photograph of a skin lesion with visible pigmentation relative to surrounding skin.","definition":"相对周围皮肤有可辨认的局部色素样外观；不推断参考肤色。","basis":"SkinCon Pigmented","validated":false},
+    {"id":"plaque","label":"斑块样隆起","prompt":"A clinical photograph of a skin lesion with a visibly raised flat-topped plaque shape.","definition":"可见较宽的平顶隆起外观，仅能观察外观时不推断实际触感或直径。","basis":"SkinCon Plaque","validated":false},
+    {"id":"papule","label":"丘疹样小隆起","prompt":"A clinical photograph of a skin lesion with a small visible raised papular shape.","definition":"可见局限的小隆起外观。缺少参照且大小不可辨时保留 uncertain。","basis":"SkinCon Papule","validated":false},
+    {"id":"fissure","label":"表面裂隙","prompt":"A clinical photograph of a skin lesion with a visible linear fissure at the surface.","definition":"可见线形表面裂隙。与皮肤褶皱或头发难区分时保留 uncertain。","basis":"SkinCon Fissure","validated":false},
+    {"id":"asymmetry","label":"外观不对称","prompt":"A clinical photograph of a skin lesion with a visibly asymmetric outline.","definition":"可完整观察的轮廓在可辨轴上不对称；裁切遮挡时标记 not_applicable。","basis":"custom clinical photo prompt, pending development validation","validated":false},
+    {"id":"irregular_border","label":"轮廓不规则","prompt":"A clinical photograph of a skin lesion with a visibly irregular border.","definition":"可见轮廓有明显不规则变化，愈合改变、遮挡或不可辨边界需保留 uncertain。","basis":"custom clinical photo prompt, pending development validation","validated":false},
+    {"id":"color_variation","label":"内部颜色不均","prompt":"A clinical photograph of a skin lesion with visibly varied colors within the lesion.","definition":"皮损范围内可辨认颜色差异。阴影、反光或偏色不能排除时保留 uncertain。","basis":"custom clinical photo prompt, pending development validation","validated":false}
+  ]
+}

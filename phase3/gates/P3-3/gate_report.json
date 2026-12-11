@@ -1,0 +1,94 @@
+{
+  "gate_id": "P3-3",
+  "status": "PARTIAL",
+  "code_commit": "c409dc1c66b2cc391a668309053cba9baf43d08c",
+  "config_hash": "8b2677b745472195289693eed737de7f274069c7b4f014bf124f53fe8ead0577",
+  "inputs": {
+    "model_id": "suinleelab/monet",
+    "processor_sha256": "037e84d8297d5938920d834d9f7a87c5be82585ba00a89560050da61f46599fc",
+    "registry_id": "clinical_photo_candidates_v1",
+    "registry_sha256": "8b2677b745472195289693eed737de7f274069c7b4f014bf124f53fe8ead0577",
+    "revision": "1d1efd0b8d61bde82cde22d2e93c28d73441f29e",
+    "scope": "pad_development_research_exploratory",
+    "transformers": "4.53.3",
+    "weight_sha256": "f5b874fff0aa8119484a75a497c997da8b4ff300a8c81c838aab893f301390af"
+  },
+  "expected": {
+    "real_official_model_parity": true,
+    "dev_images_range": [
+      40,
+      60
+    ],
+    "two_human_raters": true,
+    "per_concept_min_positive": 5,
+    "per_concept_min_negative": 5,
+    "candidate_auc_threshold": 0.65
+  },
+  "actual": {
+    "engineering_status": "PASS",
+    "clinical_concept_validation": "BLOCKED_PENDING_BLINDED_HUMAN_LABELS",
+    "selected_dev_images": 48,
+    "successful_dev_images": 48,
+    "raw_concepts": 12,
+    "verified_concepts": 0,
+    "annotated_rows": 0,
+    "official_api_parity": {
+      "all_finite": true,
+      "image_embedding_shape": [
+        1,
+        768
+      ],
+      "image_norm_max_abs_error": 0.0,
+      "official_clip_forward_cosine_max_abs_error": 5.960464477539063e-08,
+      "pixel_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "repeated_image_embedding_max_abs_error": 0.0,
+      "text_embedding_shape": [
+        12,
+        768
+      ],
+      "text_norm_max_abs_error": 1.1920928955078125e-07
+    },
+    "cold_physical_image_forwards": 48,
+    "warm_replay_cache_hits": 48,
+    "warm_replay_physical_image_forwards": 0,
+    "warm_replay_diagnostics_byte_identical": true,
+    "automatic_roi_enabled": false,
+    "risk_head_includes_monet": false,
+    "automatic_medical_triggers_enabled": false,
+    "remote_case_data_sent": false
+  },
+  "evidence_paths": [
+    "phase3/monet/concept_registry.json",
+    "phase3/monet/observation_schema.json",
+    "phase3/monet/development_inference.json",
+    "phase3/monet/development_concept_diagnostics.csv",
+    "phase3/monet/official_api_parity.json",
+    "phase3/monet/source_integrity.json",
+    "phase3/monet/README.md"
+  ],
+  "tests": {
+    "unit_passed": 5,
+    "real_example_encoding": "PASS",
+    "dev_set_real_offline_inference": "PASS",
+    "checks": [
+      "frozen asset integrity",
+      "feature normalization",
+      "official logit parity",
+      "deterministic same-image re-encoding",
+      "PAD development only",
+      "unvalidated score grade",
+      "warm replay charges no physical forwards"
+    ]
+  },
+  "failure_reason": "No independent member annotations were available, so semantic direction, clinical applicability and per-concept AUROC/AP cannot be assessed.",
+  "root_cause": "Missing independently rated concept annotations for this PAD development subset.",
+  "fix": "Created two blinded local annotation templates with explicit labels, scope and a fixed study-set fingerprint.",
+  "retest": "Run the two-rater development assessment before any automatic medical trigger or inclusion in a calibrated risk head.",
+  "invalidated_artifacts": [],
+  "next_step": "Independently annotate the same study set in the local authorized environment."
+}

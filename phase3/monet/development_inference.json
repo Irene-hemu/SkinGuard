@@ -1,0 +1,32 @@
+{
+  "annotation_sheet_scope": "local, blinded to model responses, two empty templates",
+  "case_rows_exported": false,
+  "concepts": 12,
+  "failed_or_unavailable": 0,
+  "first_model_and_text_load_seconds": 3.2906033154577017,
+  "first_text_encoding_seconds": 0.1642974652349949,
+  "human_labels_completed": 0,
+  "image_physical_forwards": 48,
+  "logical_image_forwards_if_executed_in_budget": 48,
+  "median_request_seconds": 0.4068245114758611,
+  "model": {
+    "model_id": "suinleelab/monet",
+    "processor_sha256": "037e84d8297d5938920d834d9f7a87c5be82585ba00a89560050da61f46599fc",
+    "registry_id": "clinical_photo_candidates_v1",
+    "registry_sha256": "8b2677b745472195289693eed737de7f274069c7b4f014bf124f53fe8ead0577",
+    "revision": "1d1efd0b8d61bde82cde22d2e93c28d73441f29e",
+    "scope": "pad_development_research_exploratory",
+    "transformers": "4.53.3",
+    "weight_sha256": "f5b874fff0aa8119484a75a497c997da8b4ff300a8c81c838aab893f301390af"
+  },
+  "observation_cache_hits": 0,
+  "scores_saved_for_local_replay": true,
+  "selected": 48,
+  "selection": "balanced frozen prediction strata and quartile strata of observable blur metric",
+  "selection_seed": 20261211,
+  "source": "PAD-UFES-20",
+  "split": "policy_validation",
+  "succeeded": 48,
+  "verified_concepts": 0,
+  "annotation_set": "policy_validation-8781a7d7f52c8dfc"
+}
