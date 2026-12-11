@@ -2,16 +2,21 @@
   "status": "blocked_before_execution",
   "commands": [
     "scripts/audit_phase4_remote_preflight.py --write",
-    "pytest tests/test_phase4_remote.py"
+    "pytest tests/test_phase4_remote.py",
+    "scripts/phase4_capacity_pilot.py",
+    "scripts/verify_phase4_capacity_pilot.py"
   ],
   "evidence": [
     "llm/access_status.json",
-    "llm/remote_preflight.json"
+    "llm/remote_preflight.json",
+    "llm/remote_capacity_pilot.json"
   ],
   "scope": "Read-only real campaign and local matched preflight; controlled-clock policy tests, zero new provider calls.",
   "next": "Obtain full scoped approval and verify server capacity; preserve remote-only trajectory.",
   "evidence_sha256": {
     "llm/access_status.json": "c66cc92a1a6c3e835ee1c376a93ff0b7d8be85a8b467066f614571e4bb0cb569",
-    "llm/remote_preflight.json": "96a0dfa56b50e502e63d365422e7aaedbb6d6fc939a48d168b5a11a9104ce4fa"
-  }
+    "llm/remote_preflight.json": "96a0dfa56b50e502e63d365422e7aaedbb6d6fc939a48d168b5a11a9104ce4fa",
+    "llm/remote_capacity_pilot.json": "fc77c6b690212bbe287e943ce00d4e7b5839a045f326422ba1b12ffba573cde5"
+  },
+  "capacity_pilot_status": "Two real non-LLM controls sealed; mechanism only because 0 true FNs; no remote attempts."
 }

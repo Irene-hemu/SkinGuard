@@ -9,7 +9,7 @@
   ],
   "scope": "Real PAD automation, credential-gated review materials and immutable CSV submission controls. No reviewer answers or real external calls.",
   "python_regression": {
-    "passed": 117,
+    "passed": 119,
     "subtests": 19,
     "known_deprecation_warnings": 1
   },
