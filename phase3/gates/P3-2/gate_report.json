@@ -1,0 +1,81 @@
+{
+  "gate_id": "P3-2",
+  "status": "PARTIAL",
+  "substatus": {
+    "real_offline_corpus_and_index": "PASS",
+    "automated_development_and_citations": "PASS",
+    "two_person_relevance_review": "BLOCKED"
+  },
+  "base_commit": "c409dc1c66b2cc391a668309053cba9baf43d08c",
+  "source_sha256": {
+    "scripts/phase3_medrag.py": "4cb0a39fb4a3182ee0e5a8b166b6b69022257b6a32f56304df429806ea3ae49c",
+    "src/skinguard/phase3_medrag.py": "cca87ca210e705036d4d6b7bf11f783fe2ffbe8a1368735d956900fc7395a52f",
+    "tests/test_phase3_medrag.py": "d64fb04a61370b44ddee83a45940cb09d09a8a50478e4a95dd245e583d5fd594"
+  },
+  "inputs": {
+    "archive_sha256": "ae8a112041ddaba8265fcd16cf4dcf6f4fbfaef779cc4e0e5d709eb3b969166f",
+    "toc_sha256": "b7a997d6aea2dc95cb1ee0c5ad0aa3c797390b68f091baf42170ea5e2ef46aed",
+    "index_version": "statpearls-fts5-v2",
+    "development_question_spec_sha256": "505ba957e86310adfe68d0eee0d082174b40d4e91debf6050d2f0981a12b2bc4"
+  },
+  "expected": "Actual locally licensed medical corpus, ten locatable source checks, 30 frozen development questions, and two team reviewers confirming passage relevance/applicability",
+  "actual": {
+    "built_real_index": true,
+    "archive_documents": 9654,
+    "indexed_documents": 176,
+    "indexed_chunks": 1694,
+    "index_sqlite_quick_check": "ok",
+    "mechanical_benchmark": {
+      "modality_mismatch_declined": 5,
+      "positive_count": 20,
+      "positive_returned_evidence": 20,
+      "positive_title_anchor_hits_at_5": 20,
+      "returned_evidence": 96,
+      "toc_locatable_evidence": 96,
+      "unique_source_pages": 65,
+      "unsupported_declined": 5
+    },
+    "live_public_unique_chapter_matches": [
+      10,
+      10
+    ],
+    "live_section_anchors": 10,
+    "human_reviewers": 0,
+    "campus_llm_attempts": 0
+  },
+  "receipts": [
+    ".runtime/phase3/medrag/index.sqlite [local only]",
+    "phase3/medrag/manifest.json",
+    "phase3/medrag/development_questions.json",
+    "phase3/medrag/development_benchmark.json",
+    "phase3/medrag/development_iterations.json",
+    "phase3/medrag/README.md"
+  ],
+  "commands": [
+    ".runtime/clean-cpu-venv/bin/python scripts/phase3_medrag.py build",
+    ".runtime/clean-cpu-venv/bin/python scripts/phase3_medrag.py benchmark",
+    ".runtime/clean-cpu-venv/bin/python scripts/phase3_medrag.py benchmark --verify-public-links 10 --public-proxy http://127.0.0.1:27898",
+    ".runtime/clean-cpu-venv/bin/python -m pytest -q tests/test_phase3_medrag.py"
+  ],
+  "tests": {
+    "unit_checks": "3 passed",
+    "online_citation_title_replay": "10/10",
+    "sqlite_quick_check": "ok"
+  },
+  "failure_reason": "Two independent team reviewers have not assessed the retrieved text or recorded disagreements. Initial real transport and verification problems were recovered.",
+  "root_cause": [
+    "NCBI archive transfer experienced premature TLS EOF after approximately 1.1 GB.",
+    "Bookshelf chapter aliases issue same-host 303 responses. A first verifier did not follow these; a second HTTP client received 403 on canonical pages, while a normal curl download from the same network recovered the source.",
+    "Redundant or modality-inappropriate terms contaminated the first exploratory retrieval index."
+  ],
+  "fix": [
+    "Resume archive transfer using byte ranges, confirm exact size and SHA-256.",
+    "Verify manually allowlisted canonical redirects using curl. Record exact title, Bookshelf ID and section anchor.",
+    "Run a second frozen-spec development benchmark after tightening scoped titles and topic phrases."
+  ],
+  "retest": "3/3 unit checks passed, live 10/10 exact title matches, 20/20 title anchors in top five. Title-anchor hits are engineering proxies rather than human passage relevance labels.",
+  "invalidated_artifacts": [
+    "statpearls-fts5-v1 index is superseded for Phase 3 clinical-photo integration; its aggregate diagnostics remain archived."
+  ],
+  "next_step": "Two named team reviewers label retrieved passage relevance and photo applicability from the local evidence UI or query command, record disagreements, then reassess the prescribed thresholds."
+}

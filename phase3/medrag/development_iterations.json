@@ -1,0 +1,25 @@
+{
+  "scope": "Engineering development questions only, never PAD test labels",
+  "initial": {
+    "index_version": "statpearls-fts5-v1",
+    "documents": 185,
+    "chunks": 1900,
+    "positive_returned_evidence": "19/20",
+    "positive_title_anchor_hits_at_5": "18/20",
+    "toc_locatable_passages": "95/95",
+    "unsupported_declined": "5/5",
+    "modality_mismatch_declined": "5/5",
+    "online_citation_attempt": "0/10 under the first verifier implementation. All ten aliases returned same-host 303 responses and the verifier did not follow them.",
+    "failure_analysis": "Skin photographs need surface evidence. Oral and ocular chapters could enter via broad disease names, bare scale terms admitted severity-scoring chapters and the image-quality intent needed a teledermatology-specific section and wording."
+  },
+  "revision": {
+    "index_version": "statpearls-fts5-v2",
+    "changes": [
+      "Exclude explicitly modality-mismatched or mucosal, retinal and ocular titles.",
+      "Use terms for visible scaling rather than bare scale.",
+      "Allow Teledermatology's introduction and Issues of Concern sections and clinical image capture wording.",
+      "Verify one canonical NCBI Bookshelf redirect after allowlist validation."
+    ],
+    "results": "development_benchmark.json"
+  }
+}

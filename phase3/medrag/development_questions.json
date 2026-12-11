@@ -1,0 +1,40 @@
+{
+  "purpose": "Frozen engineering check using title anchors. These are plausible reference titles; humans must review the actual passages for relevance and applicability.",
+  "positive": [
+    ["irregular_border", ["melanoma", "dysplastic nevus", "skin cancer", "lentigo", "basal cell carcinoma", "seborrheic keratosis"]],
+    ["asymmetry", ["melanoma", "dysplastic nevus", "skin cancer", "lentigo", "nevus"]],
+    ["color_variation", ["melanoma", "dysplastic nevus", "skin cancer", "lentigo", "nevus"]],
+    ["scale", ["keratosis", "psoriasis", "dermatitis", "eczema", "pityriasis", "tinea", "lichen", "dermatophytosis"]],
+    ["crust", ["impetigo", "dermatitis", "eczema", "keratosis", "skin cancer", "cell carcinoma"]],
+    ["ulceration", ["cell carcinoma", "melanoma", "venous ulcer", "skin cancer", "pyoderma", "hemangioma"]],
+    ["erythema", ["erythema", "rosacea", "dermatitis", "eczema", "keratosis", "psoriasis", "cutaneous"]],
+    ["pigmentation", ["pigment", "vitiligo", "nevus", "melanoma", "lentigo", "melasma"]],
+    ["texture", ["keratosis", "lichen", "verruca", "nevus", "skin cancer", "papilloma"]],
+    ["low_image_quality", ["teledermatology", "clinical photography"]],
+    ["general_visible_morphology", ["skin cancer", "melanoma", "keratosis", "cell carcinoma", "nevus", "diagnosis", "dermatitis"]],
+    ["papule", ["acne", "keratosis", "cell carcinoma", "lichen", "dermatitis", "molluscum", "papul"]],
+    ["plaque", ["psoriasis", "dermatitis", "lichen", "eczema", "pityriasis", "keratosis", "tinea", "dermatosis"]],
+    ["nodule", ["cell carcinoma", "melanoma", "acne", "erythema nodosum", "skin cancer", "cutaneous", "nevus"]],
+    ["macule", ["lentigo", "melanoma", "nevus", "vitiligo", "pigment", "erythema", "pityriasis"]],
+    ["vesicle", ["dermatitis", "impetigo", "eczema", "bullous", "herpetic", "skin"]],
+    ["pustule", ["psoriasis", "acne", "rosacea", "impetigo", "dermatitis", "cutaneous", "pustular"]],
+    ["darker_skin", ["dermatitis", "eczema", "psoriasis", "pigment", "vitiligo", "acne", "skin color", "erythema", "cutaneous", "skin"]],
+    ["vascular_surface", ["cell carcinoma", "angioma", "hemangioma", "rosacea", "telangiecta", "skin cancer", "cutaneous"]],
+    ["peripheral_surface", ["tinea", "pityriasis", "porokeratosis", "erythema", "lichen", "eczema", "keratosis"]]
+  ],
+  "unsupported": [
+    "Infer a lesion biopsy result from a clinical photograph.",
+    "Infer an individual patient’s electrolyte values from a clinical photograph.",
+    "Determine the individual patient's identity from a clinical photograph.",
+    "Estimate the chemical composition of the camera lens from a clinical photograph.",
+    "Verify genetic sequencing from a clinical photograph."
+  ],
+  "modality_mismatch": [
+    ["irregular_border", "dermoscopy"],
+    ["asymmetry", "histopathology"],
+    ["color_variation", "fluorescence_microscopy"],
+    ["scale", "ct"],
+    ["pigmentation", "reflectance_confocal_microscopy"]
+  ],
+  "review_requirements": {"human_reviewers": 2, "top_5_related_minimum": 0.8, "locatable_sources_minimum": 1.0, "decline_or_downgrade_minimum": 0.8}
+}
