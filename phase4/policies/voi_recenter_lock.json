@@ -1,0 +1,13 @@
+{
+  "protocol": "P4 VOI score-scale diagnosis v1",
+  "scope": "riskfit training and the original policy_validation development screen only",
+  "baseline": "R3_voi as sealed under the base development lock",
+  "intervention": "Shift each empirical future risk sample by current risk minus the weighted expected future risk; clip to [0,1] before evaluating Top-K utility.",
+  "hypothesis": "The original VOI favored a tool when separately fitted observation heads changed mean score independently of the observation's expected ranking value.",
+  "held_constants": "same real case states and bank, R3 head, conditional neighbors and shrinkage, candidate tools, K/B, ranking and stopping",
+  "evaluation": "Report capture difference vs original R3 VOI, best screen DINO-only and C2, along with paired intervals and tool mix. No tuning on the expanded outer evaluation.",
+  "retention": "No adoption if capture decreases versus the original or is below DINO-only on this development screen.",
+  "k": 13,
+  "b": 33,
+  "api_calls": 0
+}
