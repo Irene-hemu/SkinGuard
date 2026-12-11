@@ -1,0 +1,20 @@
+{
+  "protocol": "SkinGuard Phase 4",
+  "registration_status": "development-screen-only",
+  "historical_experiment_snapshot": "ba9e903",
+  "parent": "8494169",
+  "main_point": {"k_over_negative_n": 0.2, "b_over_negative_n": 0.5, "rounding": "floor"},
+  "auxiliary_points": {"k_over_negative_n": [0.1, 0.3], "b_over_negative_n": [0.0, 0.25, 1.0]},
+  "targets_pp": {"s_main_vs_dev_selected_strong": 5, "s_main_vs_direct_dino_lower_bound": 0, "h5_rag_e4_minus_e2": 5, "h5_llm_e4_minus_e5": 3},
+  "development_split_sha256": "72cfb69f15b44eb81869c774458ddb01087337cf8569440378bc977fb186b340",
+  "data_roles": {"fixed_head_fit": ["base_train", "base_calibration"], "risk_oof": "riskfit", "screen_compare": "policy_validation", "historical_pad_and_ddi": "exploratory_final_only"},
+  "risk_folds": 4,
+  "split_seed": 20261210,
+  "random_seeds": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],
+  "tool_costs": {"predict_second_model": 1, "monet_visual_concepts": 1, "stability_probe": 3},
+  "screen_heads": ["R0","R0c","R1","R2","R3","R4","R5"],
+  "screen_compare": ["C2","equal_weight","fixed","high_risk","boundary","random","voi"],
+  "screen_risk_logistic_c": 1,
+  "tie_break": "historical salted deterministic hash ascending",
+  "independent_confirmation": "requires new authorized data, prelocked evaluation and paired 95% interval lower bound > 0"
+}

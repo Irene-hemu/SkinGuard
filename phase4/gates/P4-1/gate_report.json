@@ -1,0 +1,18 @@
+{
+  "status": "pass_cheap_screen_isolation",
+  "commands": [
+    "scripts/phase4_splits.py",
+    "pytest tests/test_phase4_development.py"
+  ],
+  "input": "audit/inventory.json",
+  "output_sha256": "aa2799765182c3fdabc506eb095ba62792bb8e05a80a0fd8a6b56d0764d4bc66",
+  "evidence": [
+    "dev_splits/split_manifest.json"
+  ],
+  "classification": "real development groups; synthetic leakage/budget unit controls",
+  "remaining": [
+    "expanded nested development evidence",
+    "manual likely-duplicate and acquisition artifact review"
+  ],
+  "next": "P4-2"
+}

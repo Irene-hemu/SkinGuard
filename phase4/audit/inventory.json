@@ -1,0 +1,32 @@
+{
+  "prior_experiment_commit": "ba9e903",
+  "handoff_commit": "8494169",
+  "contract_sha256": "5eabda2d786e02a2a1bba689f39404401fe63497aed468e84ace571fb1775cf2",
+  "handoff_sha256": "99cd46a3ccc48d5a923f706cfe01514205e427f890dade7d81600795de5e4d53",
+  "historical_locks_sha256": {
+    "results/experiment_lock.json": "ea364527b0680fdc0d41ca7573a16234d1c018b07f7be6860943e3a4aeca5466",
+    "phase2/experiment_lock.json": "aaf6ba7aadb953380c7893c42b7f09273b9fa906ca4c63c1022fcf0459fe6b7c",
+    "phase2/authorized_lock.json": "1611717fb0a2d0dfdc801914a39685614751ed6d54b16677d6b2510817bab3d5",
+    "phase3/experiment_lock.json": "be088de2479145124def3eb12ba7ec4727a1572aea999f0a4b96a0df28252b9b",
+    "phase3/llm/stream_lock.json": "5d411230f2b245b1b9041beac466cd5c30432aec08cdca4bc125b5063dd5b791",
+    "phase3/medical_development_lock.json": "880b21fdf951d9ca5957434dfb7baf31cbaf8b90d2034238a9583352d5731b3d"
+  },
+  "private_assets_sha256": {
+    "data/split_manifest.json": "3906899e412f338c39663e6beb8e85bfdf5e0724c0d70a1cddad5ed71210ed0e",
+    "models/base.joblib": "20c7150544f803b3520bf7ffb3e52b0cfc28b12fd0f1a282b2bf701636187505",
+    "models/second.joblib": "ae6ab0af7cabf0127f07319225961ac093d2d84a68acbff93c50c6134322b92b",
+    "models/base_embeddings.joblib": "b978410e901eb92f1ce5f3ecf467cef898bf112585de794c6cf746242daaf989",
+    "models/second_embeddings.joblib": "4e49a2da2af830435cd7afcb3bc7d392088e07bf81791b11668d2523cdf96424",
+    "models/predictions.json": "219c10ba31a5071b5535b1f39f68d65d29b979ff49176a324f9c54fd38d9e0e1",
+    "phase3/medrag/index.sqlite": "5ac86e463b8a7a40f8c952518e2f3c0923233d8ac12aaf1a94145f2b22f4380b",
+    "phase3/monet/model/model.safetensors": "f5b874fff0aa8119484a75a497c997da8b4ff300a8c81c838aab893f301390af"
+  },
+  "api": {
+    "charged": 85,
+    "cap": 110,
+    "remaining_local_ceiling": 25,
+    "server_capacity": null,
+    "phase4_requests": 0
+  },
+  "authorized_compute": "CPU; no assigned GPU scheduler context detected"
+}

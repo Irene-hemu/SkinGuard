@@ -1,0 +1,19 @@
+{
+  "status": "pass_development_screen_expanded_validation_pending",
+  "commands": [
+    "scripts/phase4_bank.py --probe",
+    "scripts/phase4_bank.py",
+    "scripts/phase4_value.py",
+    "scripts/verify_phase4_development.py"
+  ],
+  "lock_sha256": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
+  "evidence": [
+    "tool_value/bank_full.json",
+    "tool_value/tool_value.csv",
+    "tool_value/tool_complementarity.json",
+    "tool_value/acquisition_opportunity.md"
+  ],
+  "classification": "real cached and physically measured PAD development; no remote call",
+  "independently_recounted_trajectories": 40,
+  "next": "Lock and execute group-nested evaluation on all 1512 development cases; reuse both verified frozen embedding caches."
+}
