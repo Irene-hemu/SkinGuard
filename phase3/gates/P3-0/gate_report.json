@@ -1,0 +1,24 @@
+{
+  "gate_id": "P3-0",
+  "status": "PASS",
+  "code_commit": "2f4643a",
+  "inputs": {
+    "phase3_spec_sha256": "82188417d38612e58ef11596957d9488f208ba6e87d61bc0268104aae161661a"
+  },
+  "actual": {
+    "canonical_attempts_before_phase3": 51,
+    "cap": 110,
+    "remaining_upper_bound": 59,
+    "historical_sse_attempts": 0,
+    "available_project_disk_at_check": "955G",
+    "authorization": "existing single-case rounded PAD numerical fields; DDI stays local"
+  },
+  "evidence_paths": [
+    "phase3/audit/phase1_replay.json",
+    "phase3/audit/phase2_replay.json"
+  ],
+  "tests": [
+    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python scripts/verify_experiment.py",
+    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python scripts/verify_phase2.py"
+  ]
+}
