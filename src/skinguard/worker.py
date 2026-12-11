@@ -46,6 +46,8 @@ def perform_job(store, job, progress):
     if task == "build_corpus":
         from .retrieval import build
         return build(store.root)
+    if task == "phase3_index":
+        return rebuild_medical_index(store, job["id"])
     if task == "evaluate":
         from .phase2_web import require_versions
         with store.connect() as db:
@@ -124,6 +126,18 @@ def tick_locked(store, owner):
                             break
                     else:
                         execution = phase2_web.local_reserve(store.root,run,tools)
+                elif execution is None and run.get("phase") == 3:
+                    from .phase3_policy import global_candidates, select_candidate
+                    from .runtime import COST
+                    options = global_candidates(run)
+                    choice = select_candidate(options, run["policy"], run["random_seed"], revision=run["revision"])
+                    if choice:
+                        action = choice["tool_id"]
+                        execution = {"id": uid(), "case_id": choice["case_id"], "action": action,
+                                     "cost": COST[action]}
+                        run["execution"] = execution
+                        run["spent"] += execution["cost"]
+                        run["attempts"] += 1
                 elif execution is None:
                     execution = reserve(run,gain,capabilities)
             run["revision"] += 1
@@ -190,9 +204,9 @@ def tick_locked(store, owner):
                         case["visual_stopped"] = True
                     if run["mode"] == "demo":
                         scores = [obs["score"] for a, obs in case["observations"].items()
-                                  if obs["status"] == "ok" and a not in case["excluded"]]
+                                  if obs["status"] == "ok" and a not in case["excluded"] and "score" in obs]
                         case["risk"] = (case["p"] + sum(scores)) / (1 + len(scores))
-                    elif latest.get("phase")==2:
+                    elif latest.get("phase") in {2, 3}:
                         from .phase2_web import refresh_risk
                         refresh_risk(store.root,latest,case)
                     else:
@@ -212,6 +226,9 @@ def tick_locked(store, owner):
                     store.put(db, "job", job)
                     store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
                                            "heartbeat": time.time(), "active": True})
+            if job["task"] == "phase3_inspect":
+                finish_medical_job(store, job)
+                return True
             try:
                 result = perform_job(store, job, progress)
                 job.update(status="completed", result=result)
@@ -220,8 +237,10 @@ def tick_locked(store, owner):
                 job.update(status="failed", error_code=getattr(exc, "code", "JOB_FAILED"),
                            message=getattr(exc, "detail", "任务失败，详见本机 worker 日志"))
             with store.connect(write=True) as db:
-                store.put(db, "job", job)
-                store.event(db, job["id"], job["status"], task=job["task"])
+                latest = store.get(db, "job", job["id"])
+                if latest["status"] != "canceled":
+                    store.put(db, "job", job)
+                    store.event(db, job["id"], job["status"], task=job["task"])
             return True
         return False
     finally:
@@ -233,6 +252,71 @@ def tick_locked(store, owner):
                 store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
                                        "heartbeat": time.time(), "active": False})
 
+
+
+def rebuild_medical_index(store, job_id):
+    from .data import load_json
+    from .phase3_medrag import DEFAULT_ROOT, PROJECT, MedRAG
+
+    manifest = load_json(PROJECT / "phase3/medrag/manifest.json")
+    command = [
+        sys.executable, str(PROJECT / "scripts/phase3_medrag.py"),
+        "--root", str(DEFAULT_ROOT), "build",
+        "--expected-archive-sha256", manifest["archive_sha256"],
+        "--expected-toc-sha256", manifest["toc_sha256"],
+    ]
+    with FileLock(str(DEFAULT_ROOT / "build.lock")), subprocess.Popen(
+        command, cwd=PROJECT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ) as process:
+        while process.poll() is None:
+            with store.connect() as db:
+                canceled = store.get(db, "job", job_id)["status"] == "canceled"
+            if canceled:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                return {"canceled": True}
+            time.sleep(.25)
+        if process.returncode:
+            raise Problem("MEDRAG_BUILD_FAILED", "医学索引构建失败，请检查本地语料快照及磁盘")
+    return MedRAG().manifest()
+
+
+def finish_medical_job(store, job):
+    from .phase2_web import require_versions
+    from .phase3_medical import assign_observations, inspect_case
+
+    options = job["options"]
+    with store.connect() as db:
+        run = store.get(db, "run", options["run_id"])
+    case = next(row for row in run["cases"] if row["id"] == options["case_id"])
+    outcome = None
+    if run["status"] == "inspecting":
+        try:
+            require_versions(store.root, run)
+            outcome = inspect_case(store.root, case, options["concept_id"], synthetic=run["mode"] == "demo")
+        except Exception as exc:
+            LOG.exception("Local Phase 3 inspection failed")
+            job.update(error_code=getattr(exc, "code", "PHASE3_INSPECTION_FAILED"))
+    with store.connect(write=True) as db:
+        latest = store.get(db, "run", run["id"])
+        if latest["status"] == "inspecting" and latest["phase3_job"] == job["id"]:
+            if outcome:
+                case = next(row for row in latest["cases"] if row["id"] == options["case_id"])
+                assign_observations(latest, case, outcome, job["id"])
+                job.update(status="completed", result={"tool_status": {
+                    item["tool_id"]: item["status"] for item in outcome["observations"]},
+                    "remote_requests": 0, "logical_visual_cost": 2})
+            else:
+                job["status"] = "failed"
+            latest.update(status="paused", revision=latest["revision"] + 1)
+            store.put(db, "run", latest)
+        else:
+            job["status"] = "canceled"
+        store.put(db, "job", job)
+        store.event(db, run["id"], "medical_inspection", status=job["status"])
 
 
 def complete_live_selection(store,run,tools,case,allowed):

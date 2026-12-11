@@ -2,10 +2,10 @@
 const $ = (selector) => document.querySelector(selector);
 const state = {run: null, queues: {}, tab: "reviews", caseId: null, roi: null, events: 0, evidence: new Map()};
 const labels = {draft:"待启动",queued:"待运行",running:"运行中",paused:"已暂停",pausing:"正在暂停",
-  stepping:"单步运行",blocked_config:"配置版本已变更",completed:"已完成",canceled:"已取消",failed:"失败"};
-const tools = {predict_second_model:"第二模型",stability_probe:"稳定性探针",lesion_crop_probe:"ROI 裁剪"};
+  stepping:"单步运行",inspecting:"本地取证中",blocked_config:"配置版本已变更",completed:"已完成",canceled:"已取消",failed:"失败"};
+const tools = {predict_second_model:"第二模型",stability_probe:"稳定性探针",lesion_crop_probe:"ROI 裁剪",run_monet:"MONET 原始相似度",retrieve_medical_evidence:"MedRAG"};
 const taskNames = {audit:"数据审计",split:"患者划分",embed:"提取特征",train:"训练分类头",calibrate:"校准模型",
-  predict:"生成基础预测",riskfit:"训练风险与策略",build_corpus:"构建知识库",evaluate:"评估"};
+  predict:"生成基础预测",riskfit:"训练风险与策略",build_corpus:"构建知识库",evaluate:"评估",phase3_inspect:"本地医学证据检查",phase3_index:"重建医学索引"};
 function node(tag, text, attrs = {}) {
   const el = document.createElement(tag);
   if (text !== null) el.textContent = text;
@@ -71,15 +71,15 @@ function renderRun() {
   if (!run) return;
   const isReal = run.mode === "real";
   $("#mode").textContent = isReal ? (run.dataset === "ddi" ? "REAL · DDI 本地" :
-    run.phase === 2 ? "REAL · PAD Phase 2" : "REAL · PAD-UFES-20") : "DEMO · 合成数据";
-  $("#phase2-candidates").hidden = run.phase !== 2;
+    run.phase === 3 ? "REAL · PAD Phase 3" : run.phase === 2 ? "REAL · PAD Phase 2" : "REAL · PAD-UFES-20") : "DEMO · 合成数据";
+  $("#phase2-candidates").hidden = ![2,3].includes(run.phase);
   $("#mode").classList.toggle("real",isReal);
   $("#capacity").textContent = run.k;
   $("#budget").textContent = run.spent + " / " + run.budget;
   $("#status").textContent = run.sealed ? "已封存" : labels[run.status] || run.status;
   $("#run-id").textContent = run.id.slice(0,12) + (run.human_modified ? " · 人工分支" : "");
   const allowed = {start:["draft"],pause:["queued","running","stepping"],step:["paused"],resume:["paused"],
-    cancel:["draft","queued","running","paused","stepping","pausing"],seal:["completed"],evaluate:["completed"]};
+    cancel:["draft","queued","running","paused","stepping","pausing","inspecting"],seal:["completed"],evaluate:["completed"]};
   document.querySelectorAll("[data-operation]").forEach(btn => {
     const op = btn.dataset.operation;
     btn.disabled = !allowed[op].includes(run.status) || (op === "evaluate" ? !run.sealed || run.human_modified
@@ -101,7 +101,7 @@ async function refreshRun(force = false) {
   if (changed) {
     state.queues = await api(runURL() + "/review-queue");
     renderTable();
-    if (run.phase === 2) await renderCandidates(run);
+    if ([2,3].includes(run.phase)) await renderCandidates(run);
     const records = await api(runURL() + "/events?after=" + state.events);
     for (const event of records) {
       $("#events").appendChild(node("li",new Date(event.timestamp*1000).toLocaleTimeString("zh-CN") + " · " +
@@ -196,7 +196,8 @@ async function renderCase() {
       evidence.append(node("p",card.short_summary),origin);
     }
   }
-  holder.append(retrieval,evidence);
+  if (state.run.phase === 3) renderMedical(holder, c);
+  else holder.append(retrieval,evidence);
   renderRun();
 }
 async function loadRuns() {
@@ -245,6 +246,14 @@ async function jobs() {
       d.append(node("summary","查看产物摘要"), node("pre",JSON.stringify(entry.result,null,2)));
       line.append(d);
     }
+    if (entry.task === "phase3_index" && ["queued","running"].includes(entry.status)) {
+      const cancel = node("button","取消医学索引构建",{class:"secondary"});
+      cancel.addEventListener("click",handle(async () => {
+        await api("/api/jobs/" + entry.id + "/cancel",{});
+        await jobs();
+      }));
+      line.append(cancel);
+    }
     list.append(line);
   }
   const result = entries.find(e => e.options?.run_id === state.run?.id && e.result)?.result;
@@ -258,22 +267,60 @@ const phase2Policies = [
 ];
 const legacyPolicies = [...$("#run-form").elements.policy.options].map(item => [item.value,item.textContent]);
 let phase2Status = {};
+const concepts = {asymmetry:"不对称", irregular_border:"不规则边界", color_variation:"颜色变化",
+  scale:"鳞屑", crust:"结痂", ulcer:"溃疡", erythema:"红斑", pigmented:"色素表现"};
+function renderMedical(holder, c) {
+  const result = c.medical_inspection;
+  if (result) holder.append(node("p", "人工检查 · 队列排名 " + result.before_rank + " → " + result.after_rank
+      + " · 本地实际检索 " + result.retrieval_attempts + " 次"));
+  const record = c.observations.retrieve_medical_evidence;
+  if (record && !c.excluded.includes("retrieve_medical_evidence")) {
+    const section = node("div",null);
+    section.append(node("h3", "医学参考文献"), node("p", record.status + " · " + (record.corpus_version || "")));
+    for (const item of record.evidence || []) {
+      const url = new URL(item.source_url);
+      if (url.protocol !== "https:" || url.hostname !== "www.ncbi.nlm.nih.gov") continue;
+      section.append(node("a",item.title,{href:url.href,target:"_blank",rel:"noopener noreferrer"}),
+        node("p", (item.applicability || "") + " · " + (item.excerpt || "")));
+    }
+    holder.append(section);
+  }
+  const run = state.run;
+  if (run.status !== "paused" || run.superseded || c.base !== 0
+      || c.observations.predict_second_model || run.budget - run.spent < 2 || c.roi) return;
+  const intent = node("select",null,{"aria-label":"医学查询主题"});
+  for (const [id, title] of Object.entries(concepts)) intent.append(node("option",title,{value:id}));
+  const button = node("button","新建本地证据检查分支",{class:"secondary"});
+  button.addEventListener("click",handle(async () => {
+    const child = await api(runURL() + "/medical-inspection",{
+      case_id:c.id, concept_id:intent.value, expected_revision:run.revision
+    });
+    await selectRun(child);
+    state.caseId = c.id;
+    location.hash = "evidence";
+    await renderCase();
+  }));
+  holder.append(node("p","检查将使用 2 个视觉预算单位。医学主题由你选择，概念和检索不会修改风险。"),
+    intent,button);
+}
 function refreshChoices() {
   const form = $("#run-form");
   const real = form.elements.mode.value === "real";
-  $("#phase-select").hidden = !real;
+  $("#phase-select").hidden = false;
   const phase2 = real && form.elements.phase.value === "2";
+  const phase3 = form.elements.phase.value === "3";
   $("#dataset-select").hidden = !phase2;
   const ddi = form.elements.dataset.value === "ddi";
   const select = form.elements.policy;
   const prev = select.value;
-  const options = phase2 ? phase2Policies : legacyPolicies;
+  const options = phase3 ? phase2Policies.filter(([id]) =>
+      ["Boundary","High-risk","Fixed-first","Random"].includes(id)) : phase2 ? phase2Policies : legacyPolicies;
   select.replaceChildren(...options.filter(([id]) =>
     (real || id !== "LLM") && (!real || id !== "A") &&
     (!phase2 || ((!ddi || !["LLM","C7"].includes(id)) && (id !== "LLM" || phase2Status.pad_cloud_authorized)))
   ).map(([id,text]) => node("option",text,{value:id})));
   if ([...select.options].some(option => option.value === prev)) select.value = prev;
-  else if (phase2) select.value = "Boundary";
+  else if (phase2 || phase3) select.value = "Boundary";
   else if (!real) select.value = "B3";
 }
 for (const name of ["mode","phase","dataset"]) $("#run-form").elements[name].addEventListener("change",refreshChoices);
@@ -301,7 +348,7 @@ async function renderCandidates(run) {
   if (state.run?.id !== run.id) return;
   const holder = $("#phase2-candidates");
   holder.replaceChildren(node("h3","当前预算分配"),
-    node("p","边界风险 " + score(out.boundary) + " · 剩余 " + out.remaining + " 次 · 初始阴性 " + out.negative + " 例"));
+    node("p",(out.phase === 2 ? "边界风险 " + score(out.boundary) + " · " : "") + "剩余 " + out.remaining + " 次 · 初始阴性 " + out.negative + " 例"));
   const n = Object.values(state.queues).reduce((a,entries) => a + entries.length,0);
   const extra = state.queues.reviews?.length || 0;
   const routed = extra + (state.queues.positive?.length || 0) + (state.queues.unscored?.length || 0);
@@ -318,8 +365,9 @@ async function renderCandidates(run) {
 $("#run-form").addEventListener("submit",handle(async e => {
   const payload = Object.fromEntries(new FormData(e.currentTarget));
   payload.ratio = Number(payload.ratio); payload.multiplier = Number(payload.multiplier);
-  payload.phase = payload.mode === "demo" ? 1 : Number(payload.phase);
-  if (payload.phase === 1) payload.dataset = "pad";
+  payload.phase = Number(payload.phase);
+  if (payload.mode === "demo" && payload.phase === 2) payload.phase = 1;
+  if (payload.phase !== 2) payload.dataset = "pad";
   await selectRun(await api("/api/runs",payload));
   notice("批次已就绪。");
 }));
@@ -344,7 +392,7 @@ $("#check").addEventListener("click",handle(async () => {
     Object.values(result.models).map(item => item.head ? "已校准" : "待训练").join(" / "));
 }));
 for (const [task,title] of Object.entries(taskNames)) {
-  if (task === "evaluate") continue;
+  if (["evaluate","phase3_inspect"].includes(task)) continue;
   const b = node("button",title,{class:"secondary"});
   b.addEventListener("click",handle(async () => {await api("/api/jobs",{task}); await jobs();}));
   $("#jobs-controls").append(b);
@@ -434,6 +482,45 @@ async function lockedResults() {
   const chart = node("img",null,{src:"/api/experiment/figure/budget_capture",alt:"预算与假阴性捕获率对照图",class:"result-figure"});
   panel.append(table,chart);
 }
+async function showPhase3() {
+  const information = await api("/api/phase3");
+  const prep = $("#phase3-readiness");
+  prep.hidden = false;
+  const corpus = information.medrag;
+  const apiBudget = information.ledger;
+  const now = Date.now() / 1000;
+  prep.replaceChildren(node("h3","第三阶段准备状态"),
+    node("p", corpus ? "StatPearls " + corpus.documents + " 章 · " + corpus.chunks + " 片段" : "医学索引待构建"),
+    node("p", information.monet ? "MONET 权重已准备 · 概念待独立标注" : "MONET 权重待准备"),
+    node("p", apiBudget.available ? "校内 API 总账本 " + apiBudget.used + " / " + apiBudget.cap : "校内 API 账本不可用"),
+    node("p", apiBudget.hard_block || (apiBudget.active_until > now ? "正在接收流式响应" :
+      apiBudget.next_allowed_at > now ? "限流冷却至 " + new Date(apiBudget.next_allowed_at * 1000).toLocaleTimeString() : "本地实验可运行")));
+}
+async function phase3Results() {
+  const data = await api("/api/phase3/results");
+  const panel = $("#phase3-results");
+  panel.hidden = false;
+  panel.replaceChildren(node("h3","第三阶段实验 · 探索性"));
+  if (data.h2_stream) {
+    const h2 = data.h2_stream;
+    panel.append(node("p","H2-R " + h2.status + " · " + (h2.failure_code || "")
+       + " · 实际尝试 " + h2.counts.requests_reserved_and_attempted
+       + " · 合格响应 " + h2.counts.valid_actual_responses));
+  }
+  if (data.h3_local) {
+    panel.append(node("p","H3 全局本地对照 · K=25 · B=62"));
+    const table = node("table",null);
+    for (const entry of data.h3_local.h3.global.filter(row => row.budget === 62 && row.policy !== "Random")) {
+      const row = node("tr",null);
+      row.append(node("td",entry.policy),node("td",entry.captured_fn + "/" + entry.initial_fn),
+        node("td",entry.spent + "/" + entry.budget)); table.append(row);
+    }
+    panel.append(table);
+  }
+  if (data.h5_development) panel.append(node("p", "H5 " + data.h5_development.status
+      + " · 开发环境链路 " + data.h5_development.local_cases + " 例"));
+  panel.append(node("a","打开聚合 JSON",{href:"/api/phase3/results",download:"skinguard-phase3.json"}));
+}
 let polling = false;
 async function poll() {
   if (polling) return;
@@ -443,9 +530,11 @@ async function poll() {
     $("#worker").textContent = health.worker ? "后台 worker 在线" : "后台 worker 离线";
     await refreshRun();
     if (["#prepare","#evaluation"].includes(location.hash)) await jobs();
+    if (location.hash === "#prepare") await showPhase3();
     if (location.hash === "#evaluation") {
       await lockedResults();
       await secondResults();
+      await phase3Results();
     }
   } catch (error) {notice(error.message,true);} finally {polling = false;}
 }

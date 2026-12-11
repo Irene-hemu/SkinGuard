@@ -100,6 +100,33 @@ def create_app(root=None):
         return ok({name:json.loads(path.read_text(encoding="utf-8")) for name,path in paths.items()
                    if path.is_file()})
 
+    @app.get("/api/phase3")
+    def phase3_status():
+        from .phase3_medical import tool_status, CONCEPT_INTENTS
+        from .phase2_provider import CANONICAL_LEDGER_ROOT, CAMPAIGN_CAP
+        from contextlib import closing
+        import sqlite3
+        path = CANONICAL_LEDGER_ROOT / "phase2_llm.sqlite"
+        ledger = {"available": path.is_file(), "cap": CAMPAIGN_CAP}
+        if path.is_file():
+            with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+                ledger["used"] = db.execute("SELECT COUNT(*) FROM phase2_calls").fetchone()[0]
+                ledger["remaining"] = max(0, CAMPAIGN_CAP - ledger["used"])
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name='phase3_transport_state'").fetchone():
+                    cooldown, active, failures, block = db.execute(
+                        "SELECT next_allowed,active_until,failure_streak,hard_block FROM phase3_transport_state"
+                    ).fetchone()
+                    ledger.update(next_allowed_at=cooldown, active_until=active,
+                                  failure_streak=failures, hard_block=block)
+        return ok(tool_status(store.root) | {"registered_concepts": list(CONCEPT_INTENTS), "ledger": ledger})
+
+    @app.get("/api/phase3/results")
+    def phase3_results():
+        base = Path(__file__).resolve().parents[2] / "phase3/results"
+        names = ("h2_stream", "h3_local", "h5_development")
+        return ok({name: json.loads((base / f"{name}.json").read_text(encoding="utf-8"))
+                   for name in names if (base / f"{name}.json").is_file()})
+
     @app.get("/api/experiment/figure/{figure}")
     def experiment_figure(figure: str):
         if figure not in {"primary_capture","budget_capture"}:
@@ -181,6 +208,25 @@ def create_app(root=None):
                 store.put(db,"run",run)
                 store.event(db,run["id"],"created",mode="real",phase=2,dataset=body.dataset)
                 return summary(run)
+            if body.phase == 3:
+                from .phase2 import initial_run
+                if (body.dataset != "pad" or body.mode not in {"real", "demo"}
+                        or body.policy not in {"Boundary", "Fixed-first", "High-risk", "Random"}
+                        or body.split != "policy_validation"):
+                    raise Problem("PHASE3_POLICY_INVALID", "仅支持本地 PAD 开发和 DEMO 策略", 400)
+                if body.mode == "real":
+                    from .vision import real_cases
+                    cases = real_cases(store.root, body.split)
+                else:
+                    cases = demo_cases()
+                run = initial_run(store.root if body.mode == "real" else None, cases,
+                                  body.policy, body.ratio, body.multiplier)
+                run.update(phase=3, dataset="pad", split=body.split, mode=body.mode)
+                if body.mode == "real":
+                    run["generation"] = generation(store.root)
+                store.put(db, "run", run)
+                store.event(db, run["id"], "created", mode=run["mode"], phase=3, dataset="pad")
+                return summary(run)
             if body.phase != 1 or body.dataset != "pad":
                 raise Problem("INVALID_REQUEST","阶段及模式组合不支持",400)
             if body.mode not in {"demo", "real"} or body.policy not in {"B0", "B1", "B2", "B3", "B4", "B5", "A"}:
@@ -220,6 +266,11 @@ def create_app(root=None):
     def candidates(id_: str):
         from .phase2_web import candidate_summary, capabilities
         run = load(id_)
+        if run.get("phase") == 3:
+            from .phase3_policy import global_candidates
+            return ok({"phase": 3, "negative": len(run["negative"]),
+                       "remaining": run["budget"] - run["spent"],
+                       "candidates": [entry | {"actions": [entry["tool_id"]]} for entry in global_candidates(run)]})
         if run.get("phase") != 2:
             return ok({"phase":1})
         return ok(candidate_summary(run,capabilities(store.root,run)))
@@ -354,6 +405,40 @@ def create_app(root=None):
         return Response(payload, media_type=media, headers={
             "Content-Disposition": f'attachment; filename="skinguard-{id_}.{format}"'})
 
+    @app.post("/api/runs/{id_}/medical-inspection")
+    def medical_inspection(id_: str, request: Request, body: dict):
+        from .phase3_medical import CONCEPT_INTENTS, tool_status
+        from .phase2_web import require_versions
+        from .runtime import SECOND
+
+        def create(db):
+            run = store.get(db, "run", id_)
+            require_versions(store.root, run)
+            case = next((row for row in run["cases"] if row["id"] == body.get("case_id")), None)
+            if (run.get("phase") != 3 or run["dataset"] != "pad" or case is None or case["base"] != 0
+                    or SECOND in case["observations"] or case.get("roi") is not None
+                    or run["budget"] - run["spent"] < 2):
+                raise Problem("PHASE3_INSPECTION_INVALID", "需要尚未运行第二模型且剩余预算至少为 2 的初始阴性病例")
+            if body.get("concept_id") not in CONCEPT_INTENTS:
+                raise Problem("INTENT_NOT_REGISTERED", "选择一个登记的医学主题", 400)
+            if run["mode"] == "real" and not tool_status(store.root)["monet"]:
+                raise Problem("MONET_NOT_PREPARED", "MONET 本地权重尚未准备")
+            child = transition(run, "branch", {
+                "expected_revision": body.get("expected_revision"), "case_id": case["id"],
+                "reason": "人工发起 Phase 3 本地证据检查",
+            })
+            child["spent"] += 2
+            child["attempts"] += 2
+            job = enqueue(db, "phase3_inspect", {"run_id": child["id"], "case_id": case["id"],
+                                                "concept_id": body["concept_id"]})
+            child.update(status="inspecting", phase3_job=job["id"])
+            store.put(db, "run", run)
+            store.put(db, "run", child)
+            store.event(db, child["id"], "medical_inspection_queued", visual_cost=2)
+            return summary(child)
+
+        return mutate(request, body, create)
+
     @app.post("/api/runs/{id_}/{operation}")
     def change_run(id_: str, operation: str, request: Request, body: dict):
         def change(db):
@@ -367,7 +452,23 @@ def create_app(root=None):
                 if not run["sealed"] or run["human_modified"]:
                     raise Problem("EVALUATION_NOT_ALLOWED", "需要封存的自动运行")
                 return enqueue(db, "evaluate", {"run_id": id_})
+            if operation == "cancel" and run["status"] == "inspecting":
+                if body.get("expected_revision") != run["revision"]:
+                    raise Problem("STALE_REVISION", "页面版本已变更，请刷新")
+                run.update(status="canceled", revision=run["revision"] + 1)
+                store.put(db, "run", run)
+                store.event(db, run["id"], "cancel")
+                return summary(run)
             result = transition(run, operation, body)
+            if result is not run and run.get("phase") == 3 and body.get("case_id"):
+                from .phase3_medical import invalidate
+                from .phase2 import observed_score
+                child_case = next(case for case in result["cases"] if case["id"] == body["case_id"])
+                if body.get("exclude"):
+                    invalidate(child_case, body["exclude"])
+                if result["mode"] == "real":
+                    ranking = "C2" if child_case.get("medical_inspection") else result["policy"]
+                    child_case["risk"] = observed_score(store.root, child_case, ranking)
             store.put(db, "run", run)
             if result is not run:
                 action = body.get("next_action")
@@ -390,7 +491,7 @@ def create_app(root=None):
 
     def enqueue(db, task, options):
         if task not in {"audit", "split", "embed", "train", "calibrate", "riskfit",
-                        "build_corpus", "evaluate", "predict"}:
+                        "build_corpus", "evaluate", "predict", "phase3_inspect", "phase3_index"}:
             raise Problem("UNKNOWN_JOB", "未知准备任务", 400)
         job = {"id": uid(), "task": task, "status": "queued", "options": options}
         store.put(db, "job", job)
@@ -399,9 +500,32 @@ def create_app(root=None):
     @app.post("/api/jobs")
     def new_job(request: Request, body: dict):
         options = body.get("options", {})
-        if options or body.get("task") == "evaluate":
+        if options or body.get("task") in {"evaluate", "phase3_inspect"}:
             raise Problem("INVALID_REQUEST", "请通过已注册的数据和运行入口启动任务", 400)
-        return mutate(request, body, lambda db: enqueue(db, body.get("task"), options))
+        def create(db):
+            task = body.get("task")
+            if task == "phase3_index":
+                from .phase3_medrag import DEFAULT_ROOT
+                if not (DEFAULT_ROOT / "statpearls.tar.gz").is_file() or not (DEFAULT_ROOT / "chapters.html").is_file():
+                    raise Problem("MEDRAG_SOURCE_UNAVAILABLE", "本地 StatPearls 快照不可用")
+                existing = next((job for job in store.list(db, "job") if job["task"] == task
+                                 and job["status"] in {"queued", "running"}), None)
+                if existing:
+                    return existing
+            return enqueue(db, task, options)
+        return mutate(request, body, create)
+
+    @app.post("/api/jobs/{id_}/cancel")
+    def cancel_job(id_: str, request: Request):
+        def cancel(db):
+            job = store.get(db, "job", id_)
+            if job["task"] != "phase3_index" or job["status"] not in {"queued", "running"}:
+                raise Problem("INVALID_TRANSITION", "仅可取消排队或运行中的医学索引任务")
+            job["status"] = "canceled"
+            store.put(db, "job", job)
+            store.event(db, id_, "cancel", task=job["task"])
+            return job
+        return mutate(request, {}, cancel)
 
     @app.post("/api/datasets/import")
     def import_dataset(request: Request):
