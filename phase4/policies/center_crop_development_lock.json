@@ -1,0 +1,16 @@
+{
+  "protocol": "P4 fixed spatial crop complementarity screen",
+  "scope": "Existing riskfit and policy_validation initial negatives only. Historical PAD test, DDI and the expanded outer folds stay closed.",
+  "parent_experiment_sha256": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
+  "hypothesis": "A single local higher-scale exposure from the existing frozen EfficientNet extracts numerical information beyond frozen whole-image DINO scores.",
+  "region": "Normalized central square [0.3, 0.3, 0.7, 0.7]. Legacy padding yields the central half of each image axis. No lesion localization or clinical morphology claim.",
+  "eligibility": {"minimum_input_side_px": 448, "clinical_photo_only": true, "maximum_aspect_ratio": 2.0},
+  "costs": {"predict_second_model": 1, "lesion_crop_probe": 1},
+  "ranker": "Identical standardized mask-specific logistic implementation and fixed C=1. Fit riskfit only. Features consist of frozen base logit and the acquired DINO or one centered crop score.",
+  "allocator": "Boundary, existing rank and tie break; prefer DINO within an identical candidate case when both tools remain eligible.",
+  "arms": ["R1_DINO_boundary", "crop_boundary", "DINO_crop_boundary"],
+  "main": {"n": 67, "k": 13, "b": 33},
+  "endpoints": ["captured FN", "conditional paired 95% interval", "new and lost FN", "logical and physical forward costs", "retrospective full-information Brier and AUPRC diagnostics"],
+  "retain_candidate_for_later_lock_only_if": "the joint arm captures more FN than DINO boundary and its full-information Brier is lower; otherwise record DROP. The screen does not replace R1 as the preselected practical baseline.",
+  "remote_requests": 0
+}
