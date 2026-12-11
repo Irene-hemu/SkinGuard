@@ -9,15 +9,19 @@
     "locatable_evidence_references": 15,
     "local_follow_up_observations": 3,
     "medical_agent_remote_requests": 0,
-    "top_k_differences_between_arms": 0
+    "top_k_differences_between_arms": 0,
+    "synthetic_global_mock": "validated_and_executed",
+    "synthetic_global_live": "429_no_action"
   },
   "failure_reason": "Independent concept and evidence reviews are pending. No concept/evidence payload is authorized for real remote cases.",
   "evidence_paths": [
     "phase3/medical_development_lock.json",
     "phase3/results/h5_development.json",
-    "phase3/ui_acceptance/browser.json"
+    "phase3/ui_acceptance/browser.json",
+    "phase3/llm/synthetic_global.json"
   ],
   "tests": [
-    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python scripts/phase3_medical_development.py"
+    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python scripts/phase3_medical_development.py",
+    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python -m pytest -q tests/test_phase3_synthetic.py"
   ]
 }

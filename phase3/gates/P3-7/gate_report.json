@@ -3,7 +3,7 @@
   "status": "PARTIAL",
   "code_commit": "a4b04f9",
   "actual": {
-    "python_tests": 92,
+    "python_tests": 94,
     "python_subtests": 19,
     "phase3_chrome_checks": 8,
     "legacy_phase1_chrome": 16,

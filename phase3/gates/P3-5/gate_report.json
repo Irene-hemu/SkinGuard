@@ -13,9 +13,10 @@
     "h2_spent_while_incomplete": 31,
     "h2_b": 62,
     "h2_fallback": 0,
-    "ledger_total": 84,
+    "ledger_total": 85,
     "h3_global_llm_real": "not_run_multi_case_scope",
-    "h3_global_local": "complete"
+    "h3_global_local": "complete",
+    "remaining_campaign_upper_bound": 25
   },
   "failure_reason": "H2 reached its locked retry limit after two consecutive 429s on the same decision. No final H2 metric was computed.",
   "evidence_paths": [

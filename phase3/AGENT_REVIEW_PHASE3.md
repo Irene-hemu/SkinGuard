@@ -14,7 +14,7 @@
 - PAD 正式内部测试为 379 例、167 例恶性。冻结 EfficientNet-B0 基础分类器固定初始阴性 125 例，其中 15 例为原始 FN。主点 K=25、B=62，补充 B=0、31、125。B 为逻辑视觉前向次数，DINO、MONET 各计 1，稳定性探针计 3。缓存只降低物理成本。
 - PAD 已揭盲，因此新全局分配只支持回顾性探索。H2 复跑沿用冻结分数、旧病例内候选和旧 prompt，后端仍按原风险头排序。H3 预选主本地比较器使用原 `policy_validation` 开发划分。
 - P3-0 回验 95 条原版封存轨迹和 Phase 2 的 111 条本地 PAD、2 条正式 H2、11 条 DDI 轨迹。历史 H2 的 top-K 和已观察工具集合仍完全相同。独立 Phase 3 脚本按相同初始 FN 集重算 197 条新增本地封存轨迹。病例级轨迹位于 `.runtime/phase3/`。
-- Phase 3 的本地对照、真实流式 H2、医学开发检查使用三个独立锁。全局 110 次请求来自 Phase 2 的唯一账本，历史记录计入。Phase 3 结束后共用 84 次，账面最多剩 26 次。服务端配额及重置窗口未核实。 [本地锁](experiment_lock.json) · [H2 流式锁](llm/stream_lock.json) · [医学开发锁](medical_development_lock.json) · [授权记录](llm/authorization.md)
+- Phase 3 的本地对照、真实流式 H2、医学开发检查使用三个独立锁。全局 110 次请求来自 Phase 2 的唯一账本，历史记录计入。Phase 3 结束后共用 85 次，账面最多剩 25 次。服务端配额及重置窗口未核实。 [本地锁](experiment_lock.json) · [H2 流式锁](llm/stream_lock.json) · [医学开发锁](medical_development_lock.json) · [授权记录](llm/authorization.md)
 
 ## 3. 真实校内流式调用与 H2
 
@@ -57,7 +57,7 @@
 
 所有格子的分母为 15 个固定原始 FN。B=0 时，沿用风险头的分配组仍使用无工具掩码的风险头，所以与单独的基础概率排序有 2 对 4 的差异。直接 DINO、两模型均值使用不同排序机制，单独作为参照。全局 Fixed-first 在 B=62 使用 17 次 DINO 和 15 次稳定性工具，耗尽 62 个逻辑预算。全局 Boundary 为 38 次 DINO 加 8 次稳定性工具。全局 Boundary 对全局 Fixed-first 的条件配对 95% 区间为 −31.25 至 +12.5 个百分点，使用 2,200 次患者组件重采样，条件于冻结轨迹。固定策略在 B=125 的下降表明更多工具可能改变排序并挤占较强 DINO 的预算。
 
-新的全局匹配框架已运行本地固定、边界、高风险和随机策略。真实全局 LLM 需合法的多病例组合上下文，目前没有该权限。本轮也没有拟合 VOI/PanDerm。 [H3 原始聚合](results/h3_local.json) · [预算表](results/h3_budget_summary.csv) · [预算曲线](figures/h3_budget_capture.png)
+新的全局匹配框架已运行本地固定、边界、高风险和随机策略。另用两个完全合成的病例、三组候选对和三个真实本地文献来源实现全局动作协议。mock SSE 完整执行合成工具，真实校园验证只送出合成数值与证据类别/编号，返回 429，未提交动作。 [合成全局 smoke](llm/synthetic_global.json) 真实全局 LLM 需合法的多病例组合上下文，目前没有该权限。本轮也没有拟合 VOI/PanDerm。 [H3 原始聚合](results/h3_local.json) · [预算表](results/h3_budget_summary.csv) · [预算曲线](figures/h3_budget_capture.png)
 
 ## 5. 真实 MedRAG 检索
 
@@ -87,7 +87,7 @@ export PYTHONPATH=src
 .runtime/clean-cpu-venv/bin/python scripts/phase3_medrag.py benchmark
 ```
 
-`verify_phase3.py` 使用现有本地账本和已封存轨迹，不发真实请求。P3-7 验收包含 92 项 Python 测试及 19 个 subtests、8 条新浏览器流程、16 条第一阶段和 13 条第二阶段本地浏览器回归。Windows 未执行。 [准备中心](ui_acceptance/preparation.png) · [实验页](ui_acceptance/results.png) · [浏览器验收](ui_acceptance/browser.json)
+`verify_phase3.py` 使用现有本地账本和已封存轨迹，不发真实请求。P3-7 验收包含 94 项 Python 测试及 19 个 subtests、8 条新浏览器流程、16 条第一阶段和 13 条第二阶段本地浏览器回归。Windows 未执行。截图账本用量为拍摄时快照，后来补测使用了 1 次。 [准备中心](ui_acceptance/preparation.png) · [实验页](ui_acceptance/results.png) · [浏览器验收](ui_acceptance/browser.json)
 
 ## 8. 留存状态和科研下一步
 

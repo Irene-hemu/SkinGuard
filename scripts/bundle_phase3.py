@@ -13,6 +13,7 @@ FILES = [
     "phase3/AGENT_REVIEW_PHASE3.md", "phase3/implementation_plan.md", "phase3/failure_analysis.md",
     "phase3/experiment_lock.json", "phase3/medical_development_lock.json",
     "phase3/llm/authorization.md", "phase3/llm/stream_lock.json", "phase3/llm/stream_smoke.json",
+    "phase3/llm/synthetic_global.json",
     "phase3/audit/phase1_replay.json", "phase3/audit/phase2_replay.json",
     "phase3/medrag/README.md", "phase3/medrag/manifest.json",
     "phase3/medrag/development_benchmark.json", "phase3/medrag/development_iterations.json",
@@ -34,6 +35,7 @@ FILES = [
     "scripts/phase3_experiment.py", "scripts/phase3_stream_smoke.py", "scripts/phase3_medical_development.py",
     "scripts/phase3_medrag.py", "scripts/phase3_monet_audit.py", "scripts/browser_phase3_smoke.py",
     "scripts/verify_phase3.py", "scripts/render_phase3.py", "scripts/bundle_phase3.py",
+    "scripts/phase3_synthetic_global.py", "src/skinguard/phase3_synthetic.py", "tests/test_phase3_synthetic.py",
     "tests/test_phase3_medical.py", "tests/test_phase3_medrag.py",
     "tests/test_phase3_monet.py", "tests/test_phase3_policy.py", "tests/test_phase3_stream.py",
 ] + [f"phase3/gates/P3-{index}/gate_report.json" for index in range(8)]
