@@ -1,0 +1,21 @@
+{
+  "protocol": "P4 pre-treatment capacity and mechanism pilot v1",
+  "scope": "One prospective development mechanism pilot within the existing canonical campaign. Formal S-main and H5 scopes and thresholds are unchanged.",
+  "dataset": "PAD policy_validation initial base negatives only",
+  "sampling": "Take the first 20 case IDs by existing stable runtime.tie. Do not view pilot truth until comparator traces have been written. No redraw based on FN count.",
+  "parent_experiment_sha256": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
+  "n": 20,
+  "k": 4,
+  "b": 10,
+  "comparison": {"Strong": "R1 Boundary, risk head fitted on riskfit only", "C2": "prelocked direct DINO fixed allocator"},
+  "remote_envelope": {
+    "arms": ["E2", "E4"],
+    "min_cost_per_action": 1,
+    "max_nonretry_requests_per_arm": 11,
+    "shared_retries_max": 3,
+    "max_total_charged_attempts": 25,
+    "wait_window_seconds": 1800
+  },
+  "execution_constraint": "No medical remote requests until action-specific dual review, held concept validation, payload/provider permission, provider capacity and a durable ledger-bound execution lock are in place. The local script performs no remote dispatch.",
+  "analysis": "Development feasibility only. Preserve fixed realized queues and report paired component bootstrap descriptively. Do not infer formal S-main or H5 effects from the pilot."
+}
