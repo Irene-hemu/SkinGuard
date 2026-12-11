@@ -19,8 +19,8 @@
     "remote E2/E4 payload authorization and service capacity",
     "untouched evaluation data"
   ],
-  "next_action": "Build isolated two-reviewer submission and agreement workflow; no medical E2/E4/E5 execution before reviews and authorization.",
-  "git_commit": "0134dbc",
+  "next_action": "Collect two real blinded reviews; verify extended API payload scope and provider capacity before locking E2/E4/E5. Improve deterministic remote window and prepare matched replay without sending patient fields.",
+  "git_commit": "260975d",
   "lock_hash": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
   "best_candidate": {
     "name": "R1_boundary",
@@ -30,7 +30,7 @@
     "logical_forwards": 295,
     "comparison": "ties R2_boundary; fewer dependencies; chosen for next prospective lock"
   },
-  "last_evidence": "results/nested_evidence.json",
+  "last_evidence": "ui_acceptance/browser.json",
   "nested_lock_hash": "50d7558587532f4fc909bb0e343946dee4aebb2da9f88ebebc3f8919195717d1",
   "local_engineering_lock_hash": "ac6f25af09fd7a73f71100311d23bec691c0f6eb11fe7a56b9224acd401c5efa"
 }

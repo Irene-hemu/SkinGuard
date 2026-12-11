@@ -128,8 +128,43 @@ def create_app(root=None):
     @app.get("/api/phase4/results")
     def phase4_results():
         path = Path(__file__).resolve().parents[2] / "phase4/results/main_comparison.csv"
+        if not path.is_file():
+            return ok({"scope": "pending", "results": []})
         with path.open(newline="", encoding="utf-8") as handle:
             return ok({"scope": "nested_development", "results": list(csv.DictReader(handle))})
+
+    def phase4_reviewer(request):
+        from .phase4_review import ReviewStore
+        reviews = ReviewStore(store.root)
+        return reviews, reviews.identity(request.headers.get("X-SkinGuard-Review"))
+
+    @app.get("/api/phase4/review/{kind}/template")
+    def phase4_review_template(kind: str, request: Request):
+        reviews, rater = phase4_reviewer(request)
+        return Response(reviews.template(rater, kind), media_type="text/csv")
+
+    @app.get("/api/phase4/review/{kind}/receipt")
+    def phase4_review_receipt(kind: str, request: Request):
+        reviews, rater = phase4_reviewer(request)
+        return ok(reviews.receipt(rater, kind))
+
+    @app.post("/api/phase4/review/{kind}/submission")
+    def phase4_review_submission(kind: str, request: Request, body: dict):
+        reviews, rater = phase4_reviewer(request)
+        records = reviews.parse(rater, kind, body.get("csv"))
+        return ok(reviews.write_submission(rater, kind, records))
+
+    @app.get("/api/phase4/review/monet/image/{case_token}")
+    def phase4_review_image(case_token: str, request: Request):
+        from .vision import image_path
+        reviews, _ = phase4_reviewer(request)
+        image = image_path(store.root, reviews.image_case(case_token), "original")
+        return Response(image.read_bytes(), media_type="image/jpeg")
+
+    @app.get("/api/phase4/review/medrag/question/{question_id}")
+    def phase4_review_question(question_id: str, request: Request):
+        reviews, _ = phase4_reviewer(request)
+        return ok(reviews.question(question_id))
 
     @app.get("/api/phase3/results")
     def phase3_results():

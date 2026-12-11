@@ -19,10 +19,18 @@ def main():
     root.mkdir(mode=0o700)
     for name in ("models", "data", "weights", "tool_cache"):
         (root / name).symlink_to(PROJECT / ".runtime" / name)
+    (root / "phase3/monet").mkdir(parents=True)
+    (root / "phase3/monet/annotation").symlink_to(PROJECT / ".runtime/phase3/monet/annotation")
+    vault = root / "phase4/medical_review"
+    vault.mkdir(parents=True, mode=0o700)
+    (vault / "medrag").symlink_to(PROJECT / ".runtime/phase4/medical_review/medrag")
     python = PROJECT / ".runtime/clean-cpu-venv/bin/python"
     env = dict(os.environ, SKINGUARD_STATE=str(root), CUDA_VISIBLE_DEVICES="",
                OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2", SKINGUARD_TORCH_THREADS="2")
     checks, errors = [], []
+    subprocess.run([str(python), "-c", "from pathlib import Path; import sys; "
+                    "from skinguard.phase4_review import ReviewStore; ReviewStore(Path(sys.argv[1])).initialize()",
+                    str(root)], cwd=PROJECT, env=env, check=True)
     with (root / "server.log").open("w") as log:
         processes = [subprocess.Popen([str(python), *args], cwd=PROJECT, env=env, stdout=log, stderr=log)
                      for args in (("-m", "uvicorn", "skinguard.api:factory", "--factory", "--host", "127.0.0.1",
@@ -64,6 +72,28 @@ def main():
 
                 page.goto(ORIGIN + "/#prepare")
                 expect(page.locator("#phase4-readiness")).to_contain_text("远程医学策略等待字段授权")
+                assert request.get("/api/phase4/review/monet/template").status == 401
+                keys = json.loads((vault / "tokens.json").read_text())
+                signed = {"X-SkinGuard-Review": keys["A"]}
+                assert request.get("/api/phase4/review/monet/receipt", headers=signed).json()["data"] is None
+                template = request.get("/api/phase4/review/monet/template", headers=signed)
+                assert template.ok and len(template.text().splitlines()) == 577
+                review = page.locator("#phase4-human-review")
+                review.locator("summary").click()
+                review.locator('[name="key"]').fill(keys["A"])
+                review.locator('[name="item"]').fill("MONET-DEV-001")
+                with page.expect_request("**/api/phase4/review/monet/image/*"):
+                    page.locator("#review-material").click()
+                review.locator('[name="key"]').fill("")
+                expect(page.locator("#review-item img")).to_be_visible()
+                review.locator('[name="kind"]').select_option("medrag")
+                review.locator('[name="key"]').fill(keys["A"])
+                review.locator('[name="item"]').fill("historical-01")
+                with page.expect_request("**/api/phase4/review/medrag/question/*"):
+                    page.locator("#review-material").click()
+                review.locator('[name="key"]').fill("")
+                expect(page.locator("#review-item")).to_contain_text("文献判断")
+                checks.append("credential-gated real blind photograph and local evidence; no human answers created")
                 candidate = {"phase": 4, "mode": "real", "ratio": .2, "multiplier": .5, "policy": "LLM"}
                 assert post("/api/runs", candidate).status == 400
                 assert post("/api/runs", candidate | {"policy": "P4-local-engineering", "multiplier": .4}).status == 400

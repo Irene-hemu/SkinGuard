@@ -2,16 +2,19 @@
   "status": "partial_real_automatic_engineering_review_blocked",
   "commands": [
     "scripts/phase4_review_packet.py",
-    "scripts/phase4_local_chain.py"
+    "scripts/phase4_local_chain.py",
+    "scripts/phase4_review_status.py"
   ],
   "evidence": [
     "medical_review/review_preparation.json",
-    "medical_review/local_engineering_pilot.json"
+    "medical_review/local_engineering_pilot.json",
+    "medical_review/submission_status.json"
   ],
   "scope": "real local PAD and real retrieval; no therapeutic or verified concept claim",
-  "next": "Build isolated two-reviewer submission and agreement workflow; no medical E2/E4/E5 execution before reviews and authorization.",
+  "next": "Two actual independent approvals for concepts and relevance; no completed human submission yet.",
   "evidence_sha256": {
     "medical_review/review_preparation.json": "707a90b6f7117c0318b9dbf0c066418a7edcf3d2592f8fd867428eb99f1d4b6e",
-    "medical_review/local_engineering_pilot.json": "cf742f01217b210d9b07b0411fb9b24c23ac663b9bc456d865b062f0f8b38a51"
+    "medical_review/local_engineering_pilot.json": "cf742f01217b210d9b07b0411fb9b24c23ac663b9bc456d865b062f0f8b38a51",
+    "medical_review/submission_status.json": "467b7ea2e0228d0130b6718a2f9eb3544b2808704bfdcafa626df5c8752fce07"
   }
 }

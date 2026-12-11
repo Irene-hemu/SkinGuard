@@ -64,6 +64,21 @@
       <div class="card"><p>逐步准备 PAD 图像、分类器和策略。后台任务在刷新后继续运行。</p><div id="jobs-controls" class="toolbar"></div></div>
       <div class="card" id="phase3-readiness" hidden></div>
       <div class="card" id="phase4-readiness" hidden></div>
+      <details class="card" id="phase4-human-review">
+        <summary>第四阶段独立盲标与文献审核</summary>
+        <form id="phase4-review-form">
+          <label>独立审核凭据<input name="key" type="password" autocomplete="off" required></label>
+          <label>审核类型<select name="kind"><option value="monet">MONET 概念盲标</option><option value="medrag">MedRAG 文献适用性</option></select></label>
+          <label>盲病例或问题编号<input name="item" maxlength="64"></label>
+          <label>已填写的 CSV<input name="upload" type="file" accept=".csv,text/csv"></label>
+          <div class="toolbar">
+            <button type="button" id="review-template" class="secondary">下载空白表</button>
+            <button type="button" id="review-material" class="secondary">查看当前材料</button>
+            <button type="submit">封存 CSV</button>
+          </div>
+        </form>
+        <div id="review-item"></div>
+      </details>
       <div class="card"><h3>后台任务</h3><div id="jobs"></div></div>
     </section>
     <section id="evidence" hidden>

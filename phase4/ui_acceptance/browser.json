@@ -1,6 +1,7 @@
 {
   "status": "pass",
   "checks": [
+    "credential-gated real blind photograph and local evidence; no human answers created",
     "remote policy and invalid budget rejected before execution",
     "real PAD automatic retrieval and one-tool single step",
     "refresh restores run, resume fills 13 slots, hard stop at 33 visual units",
@@ -15,7 +16,7 @@
     "cache_hits": 29,
     "physical_forwards": 4,
     "rag_queries": 33,
-    "rag_seconds": 0.05511360615491867,
+    "rag_seconds": 0.05450059659779072,
     "tool_failures": 0
   }
 }

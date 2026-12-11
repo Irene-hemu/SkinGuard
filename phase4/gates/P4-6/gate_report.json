@@ -7,14 +7,14 @@
   "evidence": [
     "ui_acceptance/browser.json"
   ],
-  "scope": "real PAD automation and simulated regression checks; no new external calls",
+  "scope": "Real PAD automation, credential-gated review materials and immutable CSV submission controls. No reviewer answers or real external calls.",
   "python_regression": {
-    "passed": 99,
+    "passed": 101,
     "subtests": 19,
     "known_deprecation_warnings": 1
   },
-  "next": "Independent review endpoint and eventual actual remote locked acceptance.",
+  "next": "Record actual human submissions and perform eventual locked remote browser acceptance when enabled.",
   "evidence_sha256": {
-    "ui_acceptance/browser.json": "837f84f13d7777de928668d510ee28a4a150b2fecc9a1041cb6e663fa6564bac"
+    "ui_acceptance/browser.json": "c3027353d637e11e4771912980dc55bab794d2dc73a86fdfeae7332b3c5070eb"
   }
 }

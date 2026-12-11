@@ -558,6 +558,59 @@ async function phase3Results() {
   panel.append(node("a","打开聚合 JSON",{href:"/api/phase3/results",download:"skinguard-phase3.json"}));
 }
 let polling = false;
+const reviewForm = $("#phase4-review-form");
+let reviewPhotoURL = null;
+async function reviewRequest(tail, body) {
+  const kind = reviewForm.elements.kind.value;
+  const token = reviewForm.elements.key.value.trim();
+  const headers = {"X-SkinGuard-Review":token};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch("/api/phase4/review/" + kind + "/" + tail,
+    body === undefined ? {headers} : {method:"POST",headers,body:JSON.stringify(body)});
+  if (!response.ok) {
+    const message = await response.json();
+    throw Error(message.message || message.error_code);
+  }
+  return response;
+}
+$("#review-template").addEventListener("click",handle(async () => {
+  const response = await reviewRequest("template");
+  const url = URL.createObjectURL(await response.blob());
+  node("a",null,{href:url, download:reviewForm.elements.kind.value + "-review.csv"}).click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}));
+$("#review-material").addEventListener("click",handle(async () => {
+  const token = encodeURIComponent(reviewForm.elements.namedItem("item").value.trim());
+  if (!token) throw Error("请输入空白表内的盲病例或问题编号");
+  const target = $("#review-item");
+  if (reviewPhotoURL) URL.revokeObjectURL(reviewPhotoURL);
+  target.replaceChildren();
+  if (reviewForm.elements.kind.value === "monet") {
+    const photo = await reviewRequest("image/" + token);
+    reviewPhotoURL = URL.createObjectURL(await photo.blob());
+    target.append(node("img",null,{src:reviewPhotoURL,alt:"临床照片 · 盲标材料",class:"result-figure"}));
+    target.append(node("p","概念判定使用 present、absent、uncertain 或 not_applicable。"));
+    return;
+  }
+  const response = await reviewRequest("question/" + token);
+  const record = (await response.json()).data;
+  target.append(node("h3",record.question),node("p",record.modality + " · " + record.display_status));
+  for (const source of record.evidence) {
+    const url = new URL(source.source_url);
+    if (url.protocol !== "https:" || url.hostname !== "www.ncbi.nlm.nih.gov") continue;
+    target.append(node("a",source.title + " · " + source.section,{href:url.href,target:"_blank",rel:"noopener noreferrer"}),
+      node("p",source.source_id + " · " + source.excerpt));
+  }
+  target.append(node("p","文献判断使用 yes、no、uncertain 或 not_applicable。"));
+}));
+reviewForm.addEventListener("submit",handle(async () => {
+  const file = reviewForm.elements.upload.files[0];
+  if (!file || file.size > 1024 * 1024) throw Error("请选择完整的 UTF-8 CSV 审核表");
+  const response = await reviewRequest("submission",{csv:await file.text()});
+  const receipt = (await response.json()).data;
+  reviewForm.elements.upload.value = "";
+  notice("本次独立审核已封存，共 " + receipt.count + " 条。");
+}));
 async function showPhase4() {
   const data = await api("/api/phase4");
   const panel = $("#phase4-readiness");
