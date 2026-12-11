@@ -1,0 +1,15 @@
+{
+  "attempted_real_requests": 0,
+  "provider": "existing ShanghaiTech GenAI deepseek-pro",
+  "local_llm": "disabled by user",
+  "status": "blocked_before_execution",
+  "canonical_ledger": ".runtime/phase2_llm.sqlite",
+  "historical_charge_as_recounted": 85,
+  "canonical_cap": 110,
+  "verified_provider_capacity": null,
+  "allowance_scope": "PAD single-case deidentified already observed numeric values rounded to two decimals, for development smoke and original H2",
+  "medical_or_multicase_payload_authorized": false,
+  "other_endpoint_authorization_for_this_payload": false,
+  "retry_protocol_constraint": "Per-run wait bounded by around 30 minutes when a new authorized run exists. Respect Retry-After and the shared ledger. Resume same registered checkpoint after connection loss where allowed. Pure remote has no local fallback.",
+  "older_h2_status": "prior locked run stopped after one decision exhausted its retry allowance; archived"
+}

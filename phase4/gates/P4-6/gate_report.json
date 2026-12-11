@@ -1,0 +1,20 @@
+{
+  "status": "partial_local_browser_pass",
+  "commands": [
+    "scripts/browser_phase4_smoke.py",
+    "pytest -q"
+  ],
+  "evidence": [
+    "ui_acceptance/browser.json"
+  ],
+  "scope": "real PAD automation and simulated regression checks; no new external calls",
+  "python_regression": {
+    "passed": 99,
+    "subtests": 19,
+    "known_deprecation_warnings": 1
+  },
+  "next": "Independent review endpoint and eventual actual remote locked acceptance.",
+  "evidence_sha256": {
+    "ui_acceptance/browser.json": "837f84f13d7777de928668d510ee28a4a150b2fecc9a1041cb6e663fa6564bac"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "status": "pass",
+  "checks": [
+    "remote policy and invalid budget rejected before execution",
+    "real PAD automatic retrieval and one-tool single step",
+    "refresh restores run, resume fills 13 slots, hard stop at 33 visual units",
+    "branch preserves consumed budget and invalidates evidence; parent observation stays intact",
+    "aggregate-only export and locked development comparison"
+  ],
+  "page_errors": [],
+  "real_pad": true,
+  "formal_medical_llm": false,
+  "final_costs": {
+    "api_requests": 0,
+    "cache_hits": 29,
+    "physical_forwards": 4,
+    "rag_queries": 33,
+    "rag_seconds": 0.05511360615491867,
+    "tool_failures": 0
+  }
+}

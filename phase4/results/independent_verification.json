@@ -1,0 +1,8 @@
+{
+  "status": "blocked_no_authorized_untouched_data",
+  "historical_pad_final_revealed_for_phase4": false,
+  "historical_ddi_final_revealed_for_phase4": false,
+  "nested_development": "verified by scripts/verify_phase4_nested.py, 36 trajectories across 1512 previously used development cases",
+  "scientific_confirmation": false,
+  "planned_minimum": "authorized unseen dataset, frozen endpoint and comparisons, paired 95% confidence interval with lower bound above zero, and target point estimates"
+}

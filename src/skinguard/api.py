@@ -120,6 +120,17 @@ def create_app(root=None):
                                   failure_streak=failures, hard_block=block)
         return ok(tool_status(store.root) | {"registered_concepts": list(CONCEPT_INTENTS), "ledger": ledger})
 
+    @app.get("/api/phase4")
+    def phase4_status():
+        from .phase4_medical import readiness
+        return ok(readiness(store.root))
+
+    @app.get("/api/phase4/results")
+    def phase4_results():
+        path = Path(__file__).resolve().parents[2] / "phase4/results/main_comparison.csv"
+        with path.open(newline="", encoding="utf-8") as handle:
+            return ok({"scope": "nested_development", "results": list(csv.DictReader(handle))})
+
     @app.get("/api/phase3/results")
     def phase3_results():
         base = Path(__file__).resolve().parents[2] / "phase3/results"
@@ -202,6 +213,21 @@ def create_app(root=None):
     @app.post("/api/runs")
     def new_run(request: Request, body: RunInput):
         def create(db):
+            if body.phase == 4:
+                from .phase4_development import main_budget
+                from .phase4_medical import POLICY, STUDY_MODE, protocol_version
+                from .vision import real_cases
+                if (body.mode, body.dataset, body.split, body.policy) != ("real", "pad", "policy_validation", POLICY):
+                    raise Problem("PHASE4_MODE_UNAVAILABLE", "仅启用真实 PAD 开发批次的本地工程流程", 400)
+                if (body.ratio, body.multiplier) != (.2, .5):
+                    raise Problem("PHASE4_BUDGET_LOCK", "第四阶段固定 20% 复核名额和 50% 额外视觉预算", 400)
+                run = make_run("real", real_cases(store.root, body.split), .2, .5, POLICY, phase=4,
+                               dataset="pad", split=body.split, generation=generation(store.root),
+                               phase4_protocol=protocol_version(), study_mode=STUDY_MODE)
+                run["k"], run["budget"] = main_budget(len(run["negative"]))
+                store.put(db, "run", run)
+                store.event(db, run["id"], "created", mode="real", phase=4, dataset="pad")
+                return summary(run)
             if body.phase == 2 and body.mode == "real":
                 from .phase2_web import build_run
                 run = build_run(store.root,body)
@@ -266,6 +292,15 @@ def create_app(root=None):
     def candidates(id_: str):
         from .phase2_web import candidate_summary, capabilities
         run = load(id_)
+        if run.get("phase") == 4:
+            from .phase3_monet import available
+            from .phase4_medical import options
+            ranking = queues(run)
+            ranks = {case["id"]: i for i, case in enumerate(ranking["reviews"] + ranking["remaining"], 1)}
+            candidates = options(run, monet=available(store.root))
+            return ok({"phase": 4, "negative": len(run["negative"]), "remaining": run["budget"]-run["spent"],
+                       "candidates": [{"case_id": case["id"], "rank": ranks[case["id"]], "risk": case["risk"],
+                                       "actions": [a.tool for a in checks]} for case, checks in candidates[:12]]})
         if run.get("phase") == 3:
             from .phase3_policy import global_candidates
             return ok({"phase": 3, "negative": len(run["negative"]),
@@ -364,6 +399,14 @@ def create_app(root=None):
     @app.get("/api/runs/{id_}/export")
     def export(id_: str, format: str = "json"):
         run = load(id_)
+        if run.get("phase") == 4:
+            if format != "json":
+                raise Problem("INVALID_FORMAT", "第四阶段批次支持聚合 JSON 导出", 400)
+            public = {key: run.get(key) for key in ("phase", "study_mode", "status", "k", "budget", "spent",
+                                                     "stop_reason", "human_modified", "phase4_protocol", "phase4_costs")}
+            public["queue_counts"] = {name: len(rows) for name, rows in queues(run).items()}
+            return Response(json.dumps(public, ensure_ascii=False, indent=2), media_type="application/json",
+                            headers={"Content-Disposition": 'attachment; filename="skinguard-phase4-aggregate.json"'})
         if run.get("dataset")=="ddi":
             return export_ddi(run,format)
         output = {"schema_version": 1, "run": summary(run), "queues": queues(run)}
@@ -460,6 +503,16 @@ def create_app(root=None):
                 store.event(db, run["id"], "cancel")
                 return summary(run)
             result = transition(run, operation, body)
+            if result is not run and run.get("phase") == 4 and body.get("case_id"):
+                from .phase4_medical import seen
+                child_case = next(case for case in result["cases"] if case["id"] == body["case_id"])
+                if body.get("exclude") or body.get("roi"):
+                    for receipt in child_case["observations"].values():
+                        plan = receipt.get("phase4_plan")
+                        if plan:
+                            plan["retrieval"].update(status="stale_after_branch", evidence=[], adopted=False)
+                dino = seen(child_case).get("predict_second_model")
+                child_case["risk"] = dino["score"] if dino else child_case["p"]
             if result is not run and run.get("phase") == 3 and body.get("case_id"):
                 from .phase3_medical import invalidate
                 from .phase2 import observed_score
@@ -479,6 +532,8 @@ def create_app(root=None):
                         allowed = list(capabilities(store.root,run))
                         if run.get("dataset") == "pad":
                             allowed.append("lesion_crop_probe")
+                    elif run.get("phase") == 4:
+                        allowed = ["predict_second_model", "lesion_crop_probe"]
                     elif run["mode"] == "real":
                         from .vision import runtime_capabilities
                         allowed = runtime_capabilities(store.root)

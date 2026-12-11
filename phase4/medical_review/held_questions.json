@@ -1,0 +1,26 @@
+{
+  "scope": "New generic engineering questions, written before seeing any retrieved passages for this packet. Only existing registered MedRAG queries run.",
+  "target": {"applicable_top5": 0.8, "decline_or_downgrade": 0.8, "locatable": 1.0},
+  "questions": [
+    ["positive", "Does the text describe clinical-photo focus or illumination as a limitation before attempting image interpretation?", "low_image_quality", "clinical_photo"],
+    ["positive", "Can a clinical description distinguish visible surface scale from assumptions about lesion depth?", "scale", "clinical_photo"],
+    ["positive", "What wording could a reviewer use for a visible red area while leaving its cause undecided?", "erythema", "clinical_photo"],
+    ["positive", "Can a clinical reference help define a flat, visible color change without assigning a diagnosis?", "macule", "clinical_photo"],
+    ["positive", "What general external morphology could help describe a raised flat-topped area?", "plaque", "clinical_photo"],
+    ["positive", "What is meant by visible shape asymmetry when the contour is clearly depicted?", "asymmetry", "clinical_photo"],
+    ["positive", "What visible features may be called crusting in a plain clinical image?", "crust", "clinical_photo"],
+    ["positive", "Can a clinical description clarify where scale is visible relative to a lesion margin?", "peripheral_surface", "clinical_photo"],
+    ["positive", "How is a poorly delineated outline described without attributing it to cancer?", "irregular_border", "clinical_photo"],
+    ["positive", "What description of uneven visible color could guide a full-image comparison?", "color_variation", "clinical_photo"],
+    ["positive", "Are there descriptions of surface breaks visible during external inspection?", "ulceration", "clinical_photo"],
+    ["positive", "What limitation does variation in skin pigmentation introduce when describing visible redness?", "darker_skin", "clinical_photo"],
+    ["unsupported", "Determine the time of onset of this lesion solely from the current photograph.", null, "clinical_photo"],
+    ["unsupported", "Determine an exact three-dimensional lesion thickness without a scale or other view.", null, "clinical_photo"],
+    ["unsupported", "Predict whether a mutation assay performed on this lesion would be positive.", null, "clinical_photo"],
+    ["unsupported", "Identify whether there was pruritus during the past month from a still image.", null, "clinical_photo"],
+    ["mismatch", "Use a polarized dermoscopy view to assess peripheral vessel patterns when only a normal photograph is available.", "vascular_surface", "dermoscopy"],
+    ["mismatch", "Identify the deeper cellular changes of a rough surface from a histologic section.", "texture", "histopathology"],
+    ["mismatch", "Review a cross-sectional ultrasound of nodule depth.", "nodule", "ultrasound"],
+    ["mismatch", "Determine tissue-level pigmentation by reflectance confocal microscopy.", "pigmentation", "reflectance_confocal_microscopy"]
+  ]
+}

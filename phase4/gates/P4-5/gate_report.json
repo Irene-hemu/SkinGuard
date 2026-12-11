@@ -1,0 +1,27 @@
+{
+  "status": "partial_nested_development_verified_h5_pending",
+  "commands": [
+    "scripts/phase4_nested.py prepare",
+    "scripts/phase4_nested.py bank",
+    "scripts/phase4_nested_compare.py",
+    "scripts/verify_phase4_nested.py",
+    "scripts/phase4_voi_diagnostic.py",
+    "scripts/phase4_run_strong.py"
+  ],
+  "evidence": [
+    "results/nested_evidence.json",
+    "results/main_comparison.csv",
+    "results/cost_and_coverage.csv",
+    "results/group_audit.csv",
+    "tool_value/voi_recenter.json"
+  ],
+  "scope": "real 1512 previously used development cases and isolated local runs",
+  "next": "Authorize and lock paired formal medical arms before any E4 comparison.",
+  "evidence_sha256": {
+    "results/nested_evidence.json": "2627f97f842de12aac08a8699c32348258615761a322783014182a6af0b930f2",
+    "results/main_comparison.csv": "20fb38884673990a47fa5211dbf722c22dd9806acf0e530088356d9f0a644c30",
+    "results/cost_and_coverage.csv": "ade8432632fe56d64759c0915fce6e229b46e929243e63bc8abd40153730f427",
+    "results/group_audit.csv": "e42d5523d3e385bc86fe22172b4f1bd94d2cebb8b71b1e653c03a55177872535",
+    "tool_value/voi_recenter.json": "c744764f50b7cf75e9bb294b5a39751fc65ada437358f4b1b74c601e0674c133"
+  }
+}

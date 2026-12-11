@@ -1,0 +1,7 @@
+comparison,scope,initial_fn,candidate_capture,reference_capture,delta_pp,interpretation
+R1_boundary_minus_R1_fixed,nested_development,81,38,30,9.8765,same observed risk head and tool; allocation only
+R1_voi_minus_R1_boundary,nested_development,81,37,38,-1.2346,same observed risk head and tool; allocation only
+R2_boundary_minus_R1_boundary,nested_development,81,38,38,0,numeric single-tool substitution plus mask-specific refit
+R3_voi_minus_R1_boundary,nested_development,81,35,38,-3.7037,full policy package
+R3_high_risk_minus_R1_boundary,nested_development,81,33,38,-6.1728,full policy package
+Centered_R3_voi_minus_R3_voi,small_screen,11,7,7,0,one targeted change; same MONET-only allocation

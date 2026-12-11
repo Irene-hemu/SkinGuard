@@ -27,7 +27,7 @@
         <h2>创建审计批次</h2>
         <form id="run-form">
           <label>数据模式<select name="mode"><option value="demo">DEMO · 合成病例</option><option value="real">REAL · PAD 开发批次</option></select></label>
-          <label id="phase-select" hidden>实验阶段<select name="phase"><option value="1">原版</option><option value="2">Phase 2 · 探索性</option><option value="3">Phase 3 · 本地医学证据</option></select></label>
+          <label id="phase-select" hidden>实验阶段<select name="phase"><option value="1">原版</option><option value="2">Phase 2 · 探索性</option><option value="3">Phase 3 · 本地医学证据</option><option value="4">Phase 4 · 医学主动验证</option></select></label>
           <label id="dataset-select" hidden>数据集<select name="dataset"><option value="pad">PAD 开发验证</option><option value="ddi" disabled>DDI · 本地外部审计</option></select></label>
           <label>策略<select name="policy"><option value="B3">固定工具顺序</option><option value="B1">基础分数排序</option><option value="B2">基础与质量风险</option><option value="B4">随机动作</option><option value="B5">学习式动作</option><option value="A">合成 LLM · DEMO</option></select></label>
           <label>额外复核比例<input name="ratio" type="number" min="0" max="1" step=".1" value=".2" required></label>
@@ -63,6 +63,7 @@
       <div class="section-heading"><h2>准备中心</h2><button id="check">检查配置</button></div>
       <div class="card"><p>逐步准备 PAD 图像、分类器和策略。后台任务在刷新后继续运行。</p><div id="jobs-controls" class="toolbar"></div></div>
       <div class="card" id="phase3-readiness" hidden></div>
+      <div class="card" id="phase4-readiness" hidden></div>
       <div class="card"><h3>后台任务</h3><div id="jobs"></div></div>
     </section>
     <section id="evidence" hidden>
@@ -89,6 +90,7 @@
       <div id="locked-results" class="card" hidden></div>
       <div id="phase2-results" class="card" hidden></div>
       <div class="card" id="phase3-results" hidden></div>
+      <div class="card" id="phase4-results" hidden></div>
     </section>
     <section id="settings" hidden>
       <div class="section-heading"><h2>设置</h2></div>

@@ -1,0 +1,14 @@
+{
+  "protocol": "P4 autonomous local engineering v1",
+  "dataset": "real PAD policy_validation",
+  "selection": "closest current score to K-th cutoff, deterministic salted ties",
+  "initial_state": "frozen EfficientNet score with no acquired numeric or semantic observations",
+  "visual_actions": ["predict_second_model","run_monet"],
+  "visual_cost": 1,
+  "risk_update": "direct DINO score after success, otherwise frozen EfficientNet score; unknown MONET is display only",
+  "knowledge": "local StatPearls FTS5. Generic quality or visible morphology question from currently observed state. Evidence unreviewed; show it locally but do not gate patient actions on it.",
+  "paired_conditions": ["related","masked","modality_mismatch"],
+  "formal_H5": false,
+  "remote_requests": 0,
+  "budget": {"k_ratio": 0.2, "b_per_negative": 0.5, "rounding": "floor"}
+}

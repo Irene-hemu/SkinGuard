@@ -1,0 +1,14 @@
+{
+  "status": "blocked_before_execution",
+  "commands": [
+    "read-only SQLite aggregate audit"
+  ],
+  "evidence": [
+    "llm/access_status.json"
+  ],
+  "scope": "0 new attempts",
+  "next": "Obtain full scoped approval and verify server capacity; preserve remote-only trajectory.",
+  "evidence_sha256": {
+    "llm/access_status.json": "c66cc92a1a6c3e835ee1c376a93ff0b7d8be85a8b467066f614571e4bb0cb569"
+  }
+}

@@ -88,6 +88,9 @@ def tick_locked(store, owner):
                     "status": "failed", "error_code": "INTERRUPTED_EXECUTION", **abandoned,
                 }
                 run["execution"] = None
+                if run.get("phase") == 4:
+                    from .phase4_medical import apply_result
+                    apply_result(run, case, abandoned, {"status": "failed", "error_code": "INTERRUPTED_EXECUTION"})
                 store.event(db, run["id"], "interrupted", execution_id=abandoned["id"])
                 if run["status"] in {"stepping", "pausing"}:
                     run["status"] = "paused"
@@ -101,6 +104,10 @@ def tick_locked(store, owner):
                 from .phase2_web import require_versions
                 try:
                     require_versions(store.root,run)
+                    if run.get("phase") == 4:
+                        from .phase4_medical import protocol_version
+                        if run["phase4_protocol"] != protocol_version():
+                            raise Problem("PHASE4_LOCK_MISMATCH", "第四阶段协议已变化")
                 except Problem as exc:
                     run.update(status="blocked_config",error_code=exc.code,revision=run["revision"]+1)
                     store.put(db,"run",run)
@@ -126,6 +133,10 @@ def tick_locked(store, owner):
                             break
                     else:
                         execution = phase2_web.local_reserve(store.root,run,tools)
+                elif execution is None and run.get("phase") == 4:
+                    from .phase3_monet import available
+                    from .phase4_medical import reserve as phase4_reserve
+                    execution = phase4_reserve(run, monet=available(store.root))
                 elif execution is None and run.get("phase") == 3:
                     from .phase3_policy import global_candidates, select_candidate
                     from .runtime import COST
@@ -184,7 +195,10 @@ def tick_locked(store, owner):
                 if run["mode"] == "demo":
                     result = demo_tool(case, execution["action"])
                 else:
-                    if run.get("phase")==2:
+                    if run.get("phase") == 4:
+                        from .phase4_medical import execute, overlay_runtime
+                        result = execute(overlay_runtime(store.root.resolve()), run, case, execution)
+                    elif run.get("phase")==2:
                         from .phase2_web import execute
                         result = execute(store.root,run,case,execution["action"])
                     else:
@@ -206,6 +220,9 @@ def tick_locked(store, owner):
                         scores = [obs["score"] for a, obs in case["observations"].items()
                                   if obs["status"] == "ok" and a not in case["excluded"] and "score" in obs]
                         case["risk"] = (case["p"] + sum(scores)) / (1 + len(scores))
+                    elif latest.get("phase") == 4:
+                        from .phase4_medical import apply_result
+                        apply_result(latest, case, execution, result)
                     elif latest.get("phase") in {2, 3}:
                         from .phase2_web import refresh_risk
                         refresh_risk(store.root,latest,case)

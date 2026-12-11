@@ -9,34 +9,11 @@ import torch
 
 from skinguard.data import digest, load_json, write_json
 from skinguard.phase3_monet import MONET, run_monet
+from skinguard.phase4_medical import overlay_runtime
 from skinguard.runtime import SECOND, STABILITY, tie
 from skinguard.vision import real_cases, real_tool
 
 TOOLS = (SECOND, MONET, STABILITY)
-
-
-def overlay_runtime(root):
-    """Reuse immutable historical inputs with all cache misses stored under Phase 4."""
-    root = root.resolve()
-    private = root / "phase4"
-    runtime = private / "tool_runtime"
-    runtime.mkdir(parents=True, exist_ok=True, mode=0o700)
-    for name in ("data", "models", "weights"):
-        location = runtime / name
-        if not location.is_symlink():
-            location.symlink_to(root / name, target_is_directory=True)
-    for name, overlay in (("tool_cache", "visual"), ("phase3/monet_observations", "monet")):
-        write_cache = private / "tool_cache" / overlay
-        write_cache.mkdir(parents=True, exist_ok=True, mode=0o700)
-        for historical in (root / name).glob("*.json"):
-            target = write_cache / historical.name
-            if not target.exists():
-                target.symlink_to(historical)
-        link = runtime / name
-        link.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if not link.is_symlink():
-            link.symlink_to(write_cache, target_is_directory=True)
-    return runtime
 
 
 def build(root, out, probe):
