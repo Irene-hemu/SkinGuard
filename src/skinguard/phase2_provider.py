@@ -1,5 +1,6 @@
 """Bounded, auditable university Chat Completions access for Phase 2."""
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -14,7 +15,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
+from filelock import Timeout
 
+from .phase3_stream import HARD_BLOCKS, SharedLimiter, http_failure, retry_after_deadline, stream_request
 from .policy import CONFIGS, HOST, context, local_profiles, schema, validate_decision
 from .runtime import COST
 from .store import Problem, encode
@@ -199,6 +202,14 @@ class RequestLedger:
             )
             return "reserved", receipt
 
+    def lookup(self, scope, fingerprint):
+        with closing(self.connect()) as db:
+            row = db.execute(
+                "SELECT receipt FROM phase2_calls WHERE scope=? AND fingerprint=?",
+                (scope, fingerprint),
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
     def finish(self, scope, fingerprint, receipt):
         with closing(self.connect()) as db, db:
             db.execute("UPDATE phase2_calls SET receipt=? WHERE scope=? AND fingerprint=?",
@@ -216,7 +227,11 @@ class LivePolicy:
 
     def __init__(self, root, ledger_namespace, profile_index=0, request_cap=5, token_cap=None, *,
                  authorized=False, synthetic=False, config_path=None, transport=None,
-                 timeout=30.0, global_request_cap=None, global_token_cap=None):
+                 timeout=30.0, global_request_cap=None, global_token_cap=None, streaming=False,
+                 min_interval=None, rpm_limit=None, tpm_limit=None, connect_timeout=15.0,
+                 idle_timeout=60.0, total_timeout=180.0, max_rate_limit_retries=1,
+                 max_schema_repair_attempts=0, include_usage=False, allow_nonstream_fallback=False,
+                 pause_on_api_failure=False, on_event=None, cancelled=None, wait_for_cooldown=False):
         if authorized and transport is None:
             if Path(root).resolve() != CANONICAL_LEDGER_ROOT.resolve():
                 raise Problem("NONCANONICAL_API_LEDGER","真实 API 使用唯一项目账本")
@@ -238,12 +253,39 @@ class LivePolicy:
         self.config_path = Path(config_path) if config_path is not None else DEFAULT_PROFILES
         self.transport = transport
         self.timeout = timeout
+        self.streaming = bool(streaming)
+        self.min_interval = max(0.0, float(min_interval if min_interval is not None else (5 if streaming else 0)))
+        self.rpm_limit = rpm_limit
+        self.tpm_limit = tpm_limit
+        self.connect_timeout = float(connect_timeout)
+        self.idle_timeout = float(idle_timeout)
+        self.total_timeout = float(total_timeout)
+        self.max_rate_limit_retries = min(1, max(0, int(max_rate_limit_retries))) if self.streaming else 0
+        self.max_schema_repair_attempts = min(1, max(0, int(max_schema_repair_attempts))) if self.streaming else 0
+        self.include_usage = bool(include_usage)
+        self.allow_nonstream_fallback = bool(allow_nonstream_fallback)
+        self.pause_on_api_failure = bool(pause_on_api_failure)
+        self.on_event = on_event
+        self.cancelled = cancelled or (lambda: False)
+        self.wait_for_cooldown = bool(wait_for_cooldown)
+        self.limiter = SharedLimiter(self.ledger)
         self.system = (CONFIGS / "decision_policy_system.md").read_text(encoding="utf-8")
         self.prompt_hash = hashlib.sha256(self.system.encode("utf-8")).hexdigest()
         self.schema_hash = hashlib.sha256((CONFIGS / "policy_decision.schema.json").read_bytes()).hexdigest()
 
     def receipts(self):
         return self.ledger.rows(self.scope)
+
+    def limiter_status(self):
+        return self.limiter.status(rpm_limit=self.rpm_limit,tpm_limit=self.tpm_limit)
+
+    def _emit(self, state, **fields):
+        if self.on_event:
+            try:
+                self.on_event({"state":state, **fields})
+            except Exception:
+                # A failed progress listener must not strand an in-flight reservation.
+                pass
 
     def _stub_receipt(self, status, code, **fields):
         return {"status": status, "code": code, "request_sent": False, "replayed": False,
@@ -255,6 +297,8 @@ class LivePolicy:
             raise ValueError("missing university profile")
         profile = profiles[self.profile_index]
         endpoint, model, key = chat_url(profile.get("url", "")), _safe_model(profile.get("model")), profile.get("key")
+        if self.streaming and self.transport is None and model != "deepseek-pro":
+            raise ValueError("Phase 3 uses the frozen campus model")
         if not model or not key or not re.fullmatch(r"[!-~]+", key):
             raise ValueError("invalid university profile")
         return endpoint, model, key
@@ -288,43 +332,159 @@ class LivePolicy:
         except (KeyError, TypeError, ValueError, OverflowError):
             return None, self._stub_receipt("blocked", "INVALID_CONTEXT")
 
-        stable_key = encode([model, self.profile_index, self.synthetic, self.prompt_hash, self.schema_hash,
-                             run["revision"], stable_context])
-        fingerprint = hmac.digest(self.ledger.salt, stable_key.encode("utf-8"), "sha256").hex()
-        # Byte-level input upper bound plus chat formatting and provider completion cap.
-        reserve_tokens = len((self.system + text).encode("utf-8")) + 256 + MAX_COMPLETION_TOKENS
+        phase2_identity = [model,self.profile_index,self.synthetic,self.prompt_hash,self.schema_hash,
+                           run["revision"],stable_context]
+        base = phase2_identity + (["phase3-sse", self.include_usage] if self.streaming else [])
+        self._emit("queued")
+        attempts = []
+        streaming = self.streaming
+        rate_retries = repair_attempts = 0
+        compatibility_fallback = False
+        while True:
+            ordinal = len(attempts)
+            key_material = encode([*base, ordinal]) if ordinal else encode(base)
+            fingerprint = hmac.digest(self.ledger.salt,key_material.encode("utf-8"),"sha256").hex()
+            previous = self.ledger.lookup(self.scope,fingerprint)
+            if previous:
+                receipt = dict(previous,replayed=True,request_sent=False)
+            else:
+                receipt = self._attempt(endpoint,model,key,text,visible,fingerprint,streaming,repair_attempts)
+            if receipt.get("receipt_id"):
+                attempts.append(receipt)
+            if receipt["status"] == "ok":
+                return self._result(receipt, attempts)
+            if receipt["code"] == "API_RATE_LIMIT" and rate_retries < self.max_rate_limit_retries:
+                rate_retries += 1
+                if not self.wait_for_cooldown and not receipt["replayed"]:
+                    status = "deferred" if self.pause_on_api_failure else "fallback"
+                    return self._result(dict(receipt,status=status), attempts)
+                continue
+            if receipt["code"] == "INVALID_DECISION" and repair_attempts < self.max_schema_repair_attempts:
+                repair_attempts += 1
+                if receipt["replayed"] or self.wait_for_cooldown:
+                    continue
+            if receipt["code"] == "STREAM_UNSUPPORTED" and self.allow_nonstream_fallback and not compatibility_fallback:
+                streaming = False
+                compatibility_fallback = True
+                if receipt["replayed"] or self.wait_for_cooldown:
+                    continue
+            if receipt["code"] in HARD_BLOCKS:
+                receipt = dict(receipt,status="blocked")
+            elif self.pause_on_api_failure and receipt["status"] == "fallback":
+                receipt = dict(receipt,status="paused")
+            return self._result(receipt, attempts)
+
+    def _result(self, receipt, attempts):
+        state_by_status = {"ok":"committed", "deferred":"cooling_down", "paused":"paused",
+                           "blocked":"failed", "fallback":"fallback", "budget_exhausted":"failed"}
+        count = sum(bool(row.get("request_sent")) for row in attempts)
+        token_rows = [row.get("total_tokens") for row in attempts if row.get("request_sent")]
+        result = dict(receipt, attempt_count=len(attempts), actual_requests=count,
+                      request_sent=bool(count), attempt_receipts=attempts,
+                      total_tokens=sum(token_rows) if token_rows and all(t is not None for t in token_rows)
+                      else receipt.get("total_tokens") if not token_rows else None)
+        self._emit(state_by_status.get(receipt["status"],"failed"), code=receipt["code"],
+                   next_allowed_at=receipt.get("next_allowed_at"), actual_requests=count,
+                   receipt_id=receipt.get("receipt_id"))
+        action = receipt.get("action")
+        return (action if receipt["status"] == "ok" and action != "stop" else None), result
+
+    def _attempt(self, endpoint,model,key,text,visible,fingerprint,streaming,repair_attempts):
+        system = self.system
+        if repair_attempts:
+            system += "\n\n格式修复请求。严格输出一个完整 JSON 对象，禁止 Markdown 包装或解释。"
+        reserve_tokens = len((system+text).encode("utf-8"))+256+MAX_COMPLETION_TOKENS
+        while True:
+            if self.cancelled():
+                return self._stub_receipt("paused","API_CANCELLED")
+            try:
+                # Legacy synchronous callers already use worker threads. Streaming callers schedule their own resume.
+                with self.limiter.transport_lock.acquire(timeout=0 if self.streaming else self.timeout):
+                    readiness = self.limiter.status(rpm_limit=self.rpm_limit,tpm_limit=self.tpm_limit,
+                                                     reserve_tokens=reserve_tokens)
+                    if readiness["hard_block"]:
+                        return self._stub_receipt("blocked",readiness["hard_block"])
+                    remaining_wait = readiness["next_allowed_at"]-time.time()
+                    if remaining_wait <= 0:
+                        return self._send(endpoint,model,key,text,visible,fingerprint,streaming,system,reserve_tokens)
+                    receipt = self._stub_receipt("deferred","API_COOLING_DOWN",
+                                                 next_allowed_at=readiness["next_allowed_at"])
+            except Timeout:
+                remaining_wait = .25
+                receipt = self._stub_receipt("deferred","API_QUEUE_BUSY")
+            if not self.wait_for_cooldown:
+                return receipt
+            self._emit("cooling_down",code=receipt["code"],next_allowed_at=receipt.get("next_allowed_at"))
+            time.sleep(min(1.0,max(.05,remaining_wait)))
+
+    def _send(self, endpoint,model,key,text,visible,fingerprint,streaming,system,reserve_tokens):
         reserved = self._stub_receipt(
-            "fallback", "OUTCOME_UNKNOWN", receipt_id=secrets.token_hex(16),
-            action=None, request_sent=True, reserved_tokens=reserve_tokens, model_requested=model,
-            model_actual=None, prompt_sha256=self.prompt_hash, schema_sha256=self.schema_hash,
-            prompt_tokens=None, completion_tokens=None, total_tokens=None, cost=None, http_status=None,
-            elapsed_ms=None, provider_receipt=None,
+            "fallback","OUTCOME_UNKNOWN",receipt_id=secrets.token_hex(16),
+            action=None,request_sent=True,reserved_tokens=reserve_tokens,model_requested=model,
+            model_actual=None,prompt_sha256=self.prompt_hash,schema_sha256=self.schema_hash,
+            prompt_tokens=None,completion_tokens=None,total_tokens=None,cost=None,http_status=None,
+            elapsed_ms=None,provider_receipt=None,stream=streaming,stream_complete=False,events_seen=0,
+            time_to_first_token_ms=None, content_type=None, retry_after_at=None,
         )
         decision, prior = self.ledger.reserve(
-            self.scope, fingerprint, reserved, self.request_cap, self.token_cap, self.global_caps
+            self.scope,fingerprint,reserved,self.request_cap,self.token_cap,self.global_caps
         )
         if decision == "budget":
-            return None, self._stub_receipt("budget_exhausted", "LLM_QUOTA_EXHAUSTED")
+            return self._stub_receipt("budget_exhausted","LLM_QUOTA_EXHAUSTED")
         if decision == "replay":
-            return self._deliver(prior, replayed=True)
-
+            return dict(prior,replayed=True,request_sent=False)
+        self.limiter.start(reserved["receipt_id"],reserve_tokens,self.total_timeout if streaming else self.timeout)
         payload = {
-            "model": model, "temperature": 0, "max_tokens": MAX_COMPLETION_TOKENS,
-            "messages": [{"role": "system", "content": self.system},
-                         {"role": "user", "content": text}], "stream": False,
+            "model":model,"temperature":0,"max_tokens":MAX_COMPLETION_TOKENS,
+            "messages":[{"role":"system","content":system},{"role":"user","content":text}],"stream":streaming,
         }
+        if streaming and self.include_usage:
+            payload["stream_options"] = {"include_usage":True}
         before = time.monotonic()
-        receipt = self._request(endpoint, key, payload, visible, reserved)
-        receipt["elapsed_ms"] = round((time.monotonic() - before) * 1000)
-        self.ledger.finish(self.scope, fingerprint, receipt)
-        return self._deliver(receipt)
+        if streaming:
+            content, metadata = asyncio.run(stream_request(
+                endpoint,key,payload,reserved,connect_timeout=self.connect_timeout,idle_timeout=self.idle_timeout,
+                total_timeout=self.total_timeout,transport=self.transport,cancelled=self.cancelled,emit=self._emit,
+            ))
+            self._record_metadata(metadata, key, reserved)
+            if content is not None:
+                self._validate_content(content, visible, reserved)
+        else:
+            self._request(endpoint,key,payload,visible,reserved)
+        if self.cancelled():
+            reserved.update(status="fallback",code="API_CANCELLED",action=None)
+        reserved["elapsed_ms"] = round((time.monotonic()-before)*1000)
+        reserved["next_allowed_at"] = self.limiter.finish(
+            reserved["code"],self.min_interval,reserved["retry_after_at"],
+        )
+        self.ledger.finish(self.scope,fingerprint,reserved)
+        return reserved
 
     @staticmethod
-    def _deliver(receipt, replayed=False):
-        if replayed:
-            receipt = dict(receipt, replayed=True, request_sent=False)
-        action = receipt.get("action")
-        return (action if receipt["status"] == "ok" and action != "stop" else None), receipt
+    def _record_metadata(parsed, key, reserved):
+        reserved.update(_public_usage(parsed))
+        actual_model = _safe_model(parsed.get("model"))
+        if actual_model != key and not (actual_model and actual_model.startswith(("sk-", "eyJ"))):
+            reserved["model_actual"] = actual_model
+        upstream_id = parsed.get("id")
+        if isinstance(upstream_id,str) and len(upstream_id)<=256:
+            reserved["provider_receipt"] = hashlib.sha256(upstream_id.encode("utf-8")).hexdigest()[:20]
+
+    def _validate_content(self, content, visible, reserved):
+        self._emit("validating",receipt_id=reserved["receipt_id"],events_seen=reserved["events_seen"])
+        try:
+            if reserved["total_tokens"] is not None and reserved["total_tokens"] > reserved["reserved_tokens"]:
+                reserved["code"] = "PROVIDER_TOKEN_BOUND_EXCEEDED"
+                return
+            validated = validate_decision(content,visible)
+            reason = validated["reason_code"]
+            known = [observation["result_id"] for observation in visible["observed_results"]]
+            references = [known.index(ref) for ref in validated["evidence_ids"]]
+            reserved.update(status="ok",code="VALIDATED",action=validated["action_id"],
+                            reason_code=reason if reason in REASON_CODES else "PROVIDER_ACTION",
+                            observed_evidence_ordinal=references)
+        except (KeyError,TypeError,IndexError,AttributeError,ValueError,UnicodeError):
+            reserved["code"] = "INVALID_DECISION"
 
     def _request(self, endpoint, key, payload, visible, reserved):
         try:
@@ -335,9 +495,14 @@ class LivePolicy:
             ) as response:
                 reserved["http_status"] = response.status_code
                 if response.status_code != 200:
-                    codes = {401: "API_AUTH_ERROR", 403: "API_AUTH_ERROR", 404: "API_ROUTE_OR_MODEL",
-                             429: "API_RATE_LIMIT"}
-                    reserved["code"] = codes.get(response.status_code, "API_HTTP_ERROR")
+                    reserved["retry_after_at"] = retry_after_deadline(response.headers.get("Retry-After"),time.time())
+                    reserved["code"] = http_failure(response.status_code)
+                    try:
+                        raw = next(response.iter_bytes(chunk_size=8192),b"")
+                        error = json.loads(raw)
+                    except (httpx.RequestError,TypeError,ValueError,UnicodeError):
+                        error = None
+                    reserved["code"] = http_failure(response.status_code,error)
                     return reserved
                 body = bytearray()
                 for chunk in response.iter_bytes():
@@ -347,21 +512,8 @@ class LivePolicy:
             parsed = json.loads(body)
             if not isinstance(parsed, dict):
                 raise ValueError("response is not an object")
-            reserved.update(_public_usage(parsed))
-            actual_model = _safe_model(parsed.get("model"))
-            if actual_model != key and not (actual_model and actual_model.startswith(("sk-", "eyJ"))):
-                reserved["model_actual"] = actual_model
-            upstream_id = parsed.get("id")
-            if isinstance(upstream_id, str) and len(upstream_id) <= 256:
-                reserved["provider_receipt"] = hashlib.sha256(upstream_id.encode("utf-8")).hexdigest()[:20]
-            if reserved["total_tokens"] is not None and reserved["total_tokens"] > reserved["reserved_tokens"]:
-                reserved["code"] = "PROVIDER_TOKEN_BOUND_EXCEEDED"
-                return reserved
-            content = parsed["choices"][0]["message"]["content"]
-            validated = validate_decision(content, visible)
-            reason = validated["reason_code"]
-            reserved.update(status="ok", code="VALIDATED", action=validated["action_id"],
-                            reason_code=reason if reason in REASON_CODES else "PROVIDER_ACTION")
+            self._record_metadata(parsed,key,reserved)
+            self._validate_content(parsed["choices"][0]["message"]["content"],visible,reserved)
         except httpx.RequestError:
             reserved["code"] = "API_TRANSPORT_OUTCOME_UNKNOWN"
         except (KeyError, TypeError, IndexError, AttributeError, ValueError, UnicodeError):

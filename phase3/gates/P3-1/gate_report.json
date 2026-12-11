@@ -1,0 +1,34 @@
+{
+  "gate_id": "P3-1",
+  "status": "PARTIAL",
+  "code_sha256": {
+    "src/skinguard/phase2_provider.py": "7679387cfb1660bdc85767e3582fecf31cef7badd9c7a47a2891584c12668900",
+    "src/skinguard/phase3_stream.py": "4735c9d262e92d223eaa0003c9d5485609432cb9a09265b7f8a79394b9bee115",
+    "tests/test_phase3_stream.py": "cec7f4ab6ac857480423445c52bbf8a1845640cd9acdd2981c059c9addc6b511"
+  },
+  "inputs": "Canonical Phase 2 ledger and existing university provider model and input whitelist",
+  "expected": "Mock stream/ledger regression passes, followed by live streaming and local tool verification",
+  "actual": {
+    "provider_and_stream_mock_tests": 22,
+    "verified_live_stream_calls": null,
+    "max_inflight": 1,
+    "persisted_rate_limit": true,
+    "legacy_nonstream_implementation_preserved": true,
+    "local_stream_cancellation_charged_when_sent": true,
+    "remote_cancellation_unverified": true
+  },
+  "evidence_paths": [
+    "src/skinguard/phase2_provider.py",
+    "src/skinguard/phase3_stream.py",
+    "tests/test_phase3_stream.py"
+  ],
+  "tests": [
+    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python -m pytest -q tests/test_phase2_provider.py tests/test_phase3_stream.py"
+  ],
+  "failure_reason": "Actual campus capability verification pending in the formal smoke run",
+  "root_cause": null,
+  "fix": "Parse complete validated SSE only and preserve shared durable cooldown and accounting",
+  "retest": "22 passed using mock transport; real capability status is reported separately",
+  "invalidated_artifacts": [],
+  "handoff": "Use approved canonical data scope and budget for the separate live checks."
+}
