@@ -1,0 +1,24 @@
+{
+  "design": "Phase 3 task E0\u2013E6; formal availability at handoff",
+  "arms": {
+    "E0": "local global visual-only comparators evaluated in H3, no formal H5",
+    "E1": "real single-case numeric streaming H2 partial, no formal global H5",
+    "E2": "blocked by unvalidated concepts and by remote scope",
+    "E3": "real generic retrieval verified locally; remote evidence scope unavailable",
+    "E4": "human-initiated actual local chain verified; autonomous medical arm unrun",
+    "E5": "three engineering inspection pairs, no validated medical policy",
+    "E6": "optional concept risk head gated and untrained"
+  },
+  "paired_controls": {
+    "E2-E1": "concept observations only",
+    "E4-E2": "retrieval access with same concepts and risk head",
+    "E4-E3": "concept-driven retrieval",
+    "E3-E1": "generic retrieval access",
+    "E4-E5": "LLM versus non-LLM with matching toolbox and evidence"
+  },
+  "thresholds_planned": {
+    "E4-E2_gain_pp": 5,
+    "E4-E5_gain_pp": 3
+  },
+  "formal_scientific_verdict": "not_evaluated"
+}

@@ -1,6 +1,6 @@
 {
   "gate_id": "P3-1",
-  "status": "PARTIAL",
+  "status": "PASS",
   "code_sha256": {
     "src/skinguard/phase2_provider.py": "7679387cfb1660bdc85767e3582fecf31cef7badd9c7a47a2891584c12668900",
     "src/skinguard/phase3_stream.py": "4735c9d262e92d223eaa0003c9d5485609432cb9a09265b7f8a79394b9bee115",
@@ -10,25 +10,33 @@
   "expected": "Mock stream/ledger regression passes, followed by live streaming and local tool verification",
   "actual": {
     "provider_and_stream_mock_tests": 22,
-    "verified_live_stream_calls": null,
+    "verified_live_stream_calls": 28,
     "max_inflight": 1,
     "persisted_rate_limit": true,
     "legacy_nonstream_implementation_preserved": true,
     "local_stream_cancellation_charged_when_sent": true,
-    "remote_cancellation_unverified": true
+    "remote_cancellation_unverified": true,
+    "real_smoke_http_status": 200,
+    "real_smoke_events": 25,
+    "pad_smoke_tool_status": "ok",
+    "h2_formal_429s": 3,
+    "first_test_charge": "outcome_unknown"
   },
   "evidence_paths": [
     "src/skinguard/phase2_provider.py",
     "src/skinguard/phase3_stream.py",
-    "tests/test_phase3_stream.py"
+    "tests/test_phase3_stream.py",
+    "phase3/llm/stream_smoke.json",
+    "phase3/results/h2_stream.json"
   ],
   "tests": [
     "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python -m pytest -q tests/test_phase2_provider.py tests/test_phase3_stream.py"
   ],
-  "failure_reason": "Actual campus capability verification pending in the formal smoke run",
-  "root_cause": null,
+  "failure_reason": null,
+  "root_cause": "The gateway intermittently returns 429; its quota window is not documented in the responses.",
   "fix": "Parse complete validated SSE only and preserve shared durable cooldown and accounting",
-  "retest": "22 passed using mock transport; real capability status is reported separately",
+  "retest": "A real rounded PAD development input returned complete HTTP 200 SSE. Validated JSON executed the DINO tool through the local replay/cache path.",
   "invalidated_artifacts": [],
-  "handoff": "Use approved canonical data scope and budget for the separate live checks."
+  "handoff": "Use approved canonical data scope and budget for the separate live checks.",
+  "code_commit": "c409dc1"
 }

@@ -1,0 +1,31 @@
+{
+  "gate_id": "P3-5",
+  "status": "PARTIAL",
+  "code_commit": "a4b04f9",
+  "expected": "Original H2 and H3 comparators plus the newly matched global decision study.",
+  "actual": {
+    "sealed_local_test_trajectories": 197,
+    "matched_h2_captured_fn": 4,
+    "fixed_original_fn": 15,
+    "valid_live_h2_streams": 27,
+    "live_h2_http_attempts": 30,
+    "h2_429": 3,
+    "h2_spent_while_incomplete": 31,
+    "h2_b": 62,
+    "h2_fallback": 0,
+    "ledger_total": 84,
+    "h3_global_llm_real": "not_run_multi_case_scope",
+    "h3_global_local": "complete"
+  },
+  "failure_reason": "H2 reached its locked retry limit after two consecutive 429s on the same decision. No final H2 metric was computed.",
+  "evidence_paths": [
+    "phase3/experiment_lock.json",
+    "phase3/llm/stream_lock.json",
+    "phase3/results/h2_stream.json",
+    "phase3/results/h3_local.json",
+    "phase3/results/h3_budget_summary.csv"
+  ],
+  "tests": [
+    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python scripts/verify_phase3.py"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "gate_id": "P3-4",
+  "status": "PARTIAL",
+  "code_commit": "a4b04f9",
+  "actual": {
+    "real_pad_development_pairs": 3,
+    "matched_visual_cost_each": 6,
+    "rag_success": 3,
+    "locatable_evidence_references": 15,
+    "local_follow_up_observations": 3,
+    "medical_agent_remote_requests": 0,
+    "top_k_differences_between_arms": 0
+  },
+  "failure_reason": "Independent concept and evidence reviews are pending. No concept/evidence payload is authorized for real remote cases.",
+  "evidence_paths": [
+    "phase3/medical_development_lock.json",
+    "phase3/results/h5_development.json",
+    "phase3/ui_acceptance/browser.json"
+  ],
+  "tests": [
+    "PYTHONPATH=src .runtime/clean-cpu-venv/bin/python scripts/phase3_medical_development.py"
+  ]
+}

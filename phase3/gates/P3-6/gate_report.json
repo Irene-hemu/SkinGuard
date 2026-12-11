@@ -1,0 +1,18 @@
+{
+  "gate_id": "P3-6",
+  "status": "BLOCKED",
+  "code_commit": "a4b04f9",
+  "actual": {
+    "actual_local_engineering_pair_count": 3,
+    "independently_validated_concepts": 0,
+    "formal_efficacy_arms_complete": 0,
+    "test_labels_used": false
+  },
+  "failure_reason": "Two human reviews and validated concepts are missing; E2–E5 real remote medical and multi-case scopes are unavailable.",
+  "evidence_paths": [
+    "phase3/results/h5_development.json",
+    "phase3/policies/h5_matrix.json",
+    "phase3/gates/P3-2/gate_report.json",
+    "phase3/gates/P3-3/gate_report.json"
+  ]
+}
