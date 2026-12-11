@@ -18,8 +18,8 @@
     "remote E2/E4 payload authorization and service capacity",
     "untouched evaluation data"
   ],
-  "next_action": "Lock and execute group-nested evaluation on all 1512 development cases; reuse both verified frozen embedding caches.",
-  "git_commit": "8494169",
+  "next_action": "Run nested prediction preparation and cache real MONET on the resulting development-negative cases.",
+  "git_commit": "8e47764",
   "lock_hash": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
   "best_candidate": {
     "name": "R3_high_risk",
@@ -28,5 +28,6 @@
     "initial_fn": 11,
     "matched_knn_voi_tie": "R3_voi"
   },
-  "last_evidence": "tool_value/tool_complementarity.json"
+  "last_evidence": "tool_value/tool_complementarity.json",
+  "nested_lock_hash": "50d7558587532f4fc909bb0e343946dee4aebb2da9f88ebebc3f8919195717d1"
 }
