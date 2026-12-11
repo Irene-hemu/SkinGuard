@@ -175,9 +175,9 @@ def exclusive_cli(path):
         yield
 
 
-def write_h2_status(run, state_path, settings, *, error=None, diagnostics=None):
+def write_h2_status(run, state_path, settings, client, *, error=None):
     write_json(state_path, run)
-    receipts = run["llm_receipts"] + ([diagnostics] if diagnostics else [])
+    receipts = client.receipts()
     public = report_receipts(receipts)
     public.update(successfully_resolved_decisions=len(run["llm_receipts"]),
                   logical_visual_cost=run["spent"])
@@ -226,26 +226,27 @@ def run_h2(*, resume=False):
             raise RuntimeError("H2 has an existing checkpoint. Use h2-resume to continue it.")
         run["status"] = "running"
         settings = {"lock_sha256": remote_hash}
-        write_h2_status(run, path, settings)
         client = LivePolicy(
             ROOT, remote["namespace"], request_cap=remote["max_attempts"],
             authorized=True, streaming=True, max_rate_limit_retries=1, pause_on_api_failure=True,
+            max_schema_repair_attempts=0, wait_for_cooldown=False,
         )
+        write_h2_status(run, path, settings, client)
         while (options := action_candidates(run, VISUAL_TOOLS, shortlist=True)):
             case, allowed = options[0]
             action, receipt = client.choose(case, run, allowed)
             if receipt["status"] != "ok":
-                if receipt["code"] in {"API_COOLING_DOWN", "API_QUEUE_BUSY", "API_MIN_INTERVAL"}:
+                if receipt["status"] == "deferred":
                     until = receipt.get("next_allowed_at") or time.time() + 1
                     run["status"] = "paused"
-                    write_h2_status(run, path, settings, error=receipt["code"], diagnostics=receipt)
+                    write_h2_status(run, path, settings, client, error=receipt["code"])
                     if until - time.time() > 125:
                         return
                     time.sleep(max(.2, until - time.time()))
                     run["status"] = "running"
                     continue
                 run["status"] = "incomplete"
-                write_h2_status(run, path, settings, error=receipt["code"], diagnostics=receipt)
+                write_h2_status(run, path, settings, client, error=receipt["code"])
                 return
             run["llm_receipts"].append(receipt)
             if action is None:
@@ -253,12 +254,12 @@ def run_h2(*, resume=False):
             else:
                 execution = reserve_action(run, VISUAL_TOOLS, selected=(case["id"], action))
                 execute(run, case, execution)
-            write_json(path, run)
-        write_h2_status(seal(run), path, settings)
+            write_h2_status(run, path, settings, client)
+        write_h2_status(seal(run), path, settings, client)
 
 
 STREAM_INPUTS = (
-    "src/skinguard/phase2_provider.py", "src/skinguard/phase3_streaming.py",
+    "src/skinguard/phase2_provider.py", "src/skinguard/phase3_stream.py",
     "phase3/experiment_lock.json", "scripts/phase3_experiment.py",
 )
 
