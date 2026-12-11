@@ -601,7 +601,7 @@ $("#review-material").addEventListener("click",handle(async () => {
     target.append(node("a",source.title + " · " + source.section,{href:url.href,target:"_blank",rel:"noopener noreferrer"}),
       node("p",source.source_id + " · " + source.excerpt));
   }
-  target.append(node("p","文献判断使用 yes、no、uncertain 或 not_applicable。"));
+  target.append(node("p","文献判断使用 yes、no、uncertain 或 not_applicable。dino_action 和 monet_action 分别标注该来源是否支持使用 DINO 独立视觉检查或 MONET 表征检查。"));
 }));
 reviewForm.addEventListener("submit",handle(async () => {
   const file = reviewForm.elements.upload.files[0];

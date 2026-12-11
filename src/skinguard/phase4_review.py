@@ -10,6 +10,8 @@ from secrets import token_urlsafe
 from tempfile import NamedTemporaryFile
 
 from .data import load_json
+from .phase3_monet import MONET
+from .runtime import SECOND
 from .store import Problem
 
 KINDS = ("monet", "medrag")
@@ -18,6 +20,9 @@ CONCEPT_DECISIONS = {"present", "absent", "uncertain", "not_applicable"}
 RAG_FIELDS = ("answers_question", "photo_applicable", "supports_executable_check",
               "overreaches", "citation_locatable", "correct_refusal_or_downgrade")
 RAG_DECISIONS = {"yes", "no", "uncertain", "not_applicable"}
+RAG_ACTION_FIELDS = {"dino_action": SECOND, "monet_action": MONET}
+RAG_POSITIVE_FIELDS = ("answers_question", "photo_applicable", "supports_executable_check",
+                       "citation_locatable")
 
 
 def create_private_json(path, data):
@@ -70,9 +75,12 @@ class ReviewStore:
         # has been filled in place. Never publish either person's answers.
         with path.open(newline="", encoding="utf-8-sig") as handle:
             reader = csv.DictReader(handle)
-            fields = ("decision","notes") if kind == "monet" else (*RAG_FIELDS, "notes")
+            fields = ("decision","notes") if kind == "monet" else (*RAG_FIELDS, *RAG_ACTION_FIELDS, "notes")
             buffer = io.StringIO()
-            writer = csv.DictWriter(buffer, fieldnames=reader.fieldnames)
+            headers = list(reader.fieldnames)
+            if kind == "medrag":
+                headers.extend(field for field in RAG_ACTION_FIELDS if field not in headers)
+            writer = csv.DictWriter(buffer, fieldnames=headers)
             writer.writeheader()
             writer.writerows(row | {field: "" for field in fields} for row in reader)
         return buffer.getvalue()
@@ -81,7 +89,7 @@ class ReviewStore:
         if not isinstance(csv_text, str) or len(csv_text) > 1024 * 1024:
             raise Problem("REVIEW_CSV_INVALID", "请提交完整的 UTF-8 CSV 表", 400)
         keys = ("case_token", "concept_id") if kind == "monet" else ("question_id", "source_id")
-        fields = ("decision",) if kind == "monet" else RAG_FIELDS
+        fields = ("decision",) if kind == "monet" else (*RAG_FIELDS, *RAG_ACTION_FIELDS)
         statuses = CONCEPT_DECISIONS if kind == "monet" else RAG_DECISIONS
         base = csv.DictReader(io.StringIO(self.template(rater, kind)))
         expected = {tuple(row[k] for k in keys) for row in base}
@@ -89,6 +97,7 @@ class ReviewStore:
         if reader.fieldnames != base.fieldnames:
             raise Problem("REVIEW_CSV_INVALID", "CSV 表头与对应审核模板不一致", 400)
         results = []
+        materials = {}
         try:
             for row in reader:
                 key = tuple(row[k] for k in keys)
@@ -97,7 +106,22 @@ class ReviewStore:
                 expected.remove(key)
                 if any(row[f] not in statuses for f in fields) or row["notes"] is None or len(row["notes"]) > 2000:
                     raise Problem("REVIEW_CSV_INVALID", "审核判定缺失、格式有误或备注过长", 400)
-                results.append({field: row[field] for field in (*keys, *fields, "notes")})
+                record = {field: row[field] for field in (*keys, *fields, "notes")}
+                if kind == "medrag" and row["source_id"]:
+                    question, source = key
+                    if question not in materials:
+                        materials[question] = self.question(question)
+                    material = materials[question]
+                    entry = next((e for e in material["evidence"] if e["source_id"] == source), None)
+                    if entry is None or not material.get("source_version"):
+                        raise Problem("REVIEW_MATERIAL_STALE", "文献审核材料已更新，请重新取得材料", 409)
+                    record.update(query_intent=material["query_intent"], source_version=material["source_version"],
+                                  modality=material["modality"],
+                                  material_sha256=sha256(json.dumps({
+                                      "question": material["question"], "modality": material["modality"],
+                                      "query_intent": material["query_intent"], "evidence": entry,
+                                  }, ensure_ascii=False, sort_keys=True).encode()).hexdigest())
+                results.append(record)
         except csv.Error:
             raise Problem("REVIEW_CSV_INVALID", "CSV 引号或分隔格式不正确", 400) from None
         if expected:
@@ -136,3 +160,27 @@ class ReviewStore:
         if result is None:
             raise Problem("REVIEW_QUESTION_NOT_FOUND", "未找到审核问题", 404)
         return result
+
+
+def reviewed_rag_actions(store):
+    """Derive the exact source/version/intent to tool mapping from independent reviews."""
+    if not all(store.receipt(rater, "medrag") for rater in RATERS):
+        return {}
+    keys = ("question_id", "source_id", "source_version", "query_intent", "material_sha256")
+
+    def decisions(rater):
+        approved = {}
+        for row in load_json(store.submission_path(rater, "medrag")):
+            key = tuple(row.get(field) for field in keys)
+            if (all(key) and row.get("modality") == "clinical_photo" and row.get("overreaches") == "no"
+                    and all(row.get(field) == "yes" for field in RAG_POSITIVE_FIELDS)):
+                approved[key] = {tool for field, tool in RAG_ACTION_FIELDS.items() if row.get(field) == "yes"}
+        return approved
+
+    left, right = (decisions(rater) for rater in RATERS)
+    mapping = {}
+    for key in left.keys() & right.keys():
+        shared = left[key] & right[key]
+        if shared:
+            mapping.setdefault(key[1:4], set()).update(shared)
+    return mapping

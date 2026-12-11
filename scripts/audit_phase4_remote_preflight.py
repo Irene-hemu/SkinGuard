@@ -8,16 +8,17 @@ from skinguard.data import digest, load_json, write_json
 from skinguard.phase2_provider import CANONICAL_LEDGER_ROOT
 from skinguard.phase4_matched import matched_views, select_e5
 from skinguard.phase4_remote import read_campaign_budget
+from skinguard.phase4_review import ReviewStore, reviewed_rag_actions
 
 
-def audit_plans(trace):
+def audit_plans(trace, reviewed_actions):
     result = Counter()
     for case in trace["run"]["cases"]:
         for observation in case["observations"].values():
             plan = observation.get("phase4_plan")
             if not plan:
                 continue
-            views = matched_views(plan, reviewed_actions={})
+            views = matched_views(plan, reviewed_actions=reviewed_actions)
             result["paired_states"] += 1
             result["matching_views"] += views["E4"] == views["E5"] and (
                 views["E2"] == views["E4"] | {"evidence": []}
@@ -50,7 +51,8 @@ def main():
     trace = load_json(pilot_artifact)
     if trace["lock_sha256"] != pilot_report["lock_sha256"] or trace["run"]["split"] != "policy_validation":
         raise ValueError("Unexpected pilot lock or dataset")
-    states = audit_plans(trace)
+    reviewed = reviewed_rag_actions(ReviewStore(root))
+    states = audit_plans(trace, reviewed)
     if states["matching_views"] != states["paired_states"]:
         raise ValueError("Paired views do not share the same action set")
     # This is the ceiling of the per-action protocol, including a final stop
@@ -61,6 +63,7 @@ def main():
         "charged_api_attempts_in_this_audit": 0,
         "ledger": ledger,
         "human_submissions_present": submissions,
+        "reviewed_rag_action_mappings": sum(map(len, reviewed.values())),
         "provider_capacity_verified": authorization["verified_provider_capacity"],
         "medical_payload_authorized": authorization["medical_or_multicase_payload_authorized"],
         "pool": {field: pilot_report[field] for field in ("n", "k", "b")},

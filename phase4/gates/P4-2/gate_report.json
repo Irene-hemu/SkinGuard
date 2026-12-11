@@ -4,16 +4,28 @@
     "scripts/phase4_bank.py --probe",
     "scripts/phase4_bank.py",
     "scripts/phase4_value.py",
-    "scripts/verify_phase4_development.py"
+    "scripts/verify_phase4_development.py",
+    "scripts/phase4_crop_screen.py"
   ],
   "lock_sha256": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
   "evidence": [
     "tool_value/bank_full.json",
     "tool_value/tool_value.csv",
     "tool_value/tool_complementarity.json",
-    "tool_value/acquisition_opportunity.md"
+    "tool_value/acquisition_opportunity.md",
+    "tool_value/center_crop_result.json",
+    "tool_value/center_crop_bank_receipt.json"
   ],
   "classification": "real cached and physically measured PAD development; no remote call",
   "independently_recounted_trajectories": 40,
-  "next": "Lock and execute group-nested evaluation on all 1512 development cases; reuse both verified frozen embedding caches."
+  "next": "Lock and execute group-nested evaluation on all 1512 development cases; reuse both verified frozen embedding caches.",
+  "evidence_sha256": {
+    "tool_value/bank_full.json": "ff67e02e170d719b55785f68cbea77d73e4d144adce6424e5c98a4f39cbdf809",
+    "tool_value/tool_value.csv": "aeb2818d6be477f88331e26a293cce58e7a7168f2993067532628627ceebdb41",
+    "tool_value/tool_complementarity.json": "d2a73c73c9e994746d9b27aaa01406e528af6532f89b38ccb229e324fb6550e3",
+    "tool_value/acquisition_opportunity.md": "4097c0b4ab7537e581287759ca5ecec526dc308593d03d7618a622722f86175d",
+    "tool_value/center_crop_result.json": "f7792f48a8a81c6f41b8a37e2c1b051e7696f47995dd6a01e326215ebd1e5284",
+    "tool_value/center_crop_bank_receipt.json": "782e9735045dfcc583a663745d168deb2a423b32ea217fd87c5f790820d917f8"
+  },
+  "crop_screen": "DROP: real development apply, no added capture"
 }

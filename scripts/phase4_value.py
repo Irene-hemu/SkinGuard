@@ -38,7 +38,7 @@ def profiles():
     }
 
 
-def replay(cases, acquire, costs, profile, allocator, tools, k, budget, *, seed=0, opportunity=None):
+def replay(cases, acquire, costs, profile, allocator, tools, k, budget, *, seed=0, opportunity=None, eligible=None):
     session = Acquisition({case: row["p"] for case, row in cases.items()}, costs, budget, acquire)
     scores = {case: profile.predict(row, [{}])[0] for case, row in cases.items()}
     trace = []
@@ -51,6 +51,8 @@ def replay(cases, acquire, costs, profile, allocator, tools, k, budget, *, seed=
             _, seen = session.visible(case)
             for pos, tool in enumerate(tools):
                 if tool in seen or session.spent + costs[tool] > budget:
+                    continue
+                if eligible is not None and not eligible(case, tool):
                     continue
                 if allocator == "fixed":
                     key = (tie(case), pos)

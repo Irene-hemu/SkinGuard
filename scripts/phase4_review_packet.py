@@ -33,6 +33,7 @@ def main():
             counts[prefix][category] += 1
             counts[prefix][result["status"]] += 1
             info.append({"question_id": f"{prefix}-{i:02}", "question": question, "modality": modality,
+                         "query_intent": intent, "source_version": result["corpus_version"],
                          "display_status": result["status"], "evidence": result["evidence"]})
     write_json(vault / "local_review_material.json", info)
     (vault / "local_review_material.json").chmod(0o600)

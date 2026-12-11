@@ -12,6 +12,6 @@
   "next": "Obtain full scoped approval and verify server capacity; preserve remote-only trajectory.",
   "evidence_sha256": {
     "llm/access_status.json": "c66cc92a1a6c3e835ee1c376a93ff0b7d8be85a8b467066f614571e4bb0cb569",
-    "llm/remote_preflight.json": "509739a159a38d179be8c9e04dfec264574971bf7e76a6653c13db5e59a72ac7"
+    "llm/remote_preflight.json": "96a0dfa56b50e502e63d365422e7aaedbb6d6fc939a48d168b5a11a9104ce4fa"
   }
 }

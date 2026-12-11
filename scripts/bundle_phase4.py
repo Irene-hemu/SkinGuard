@@ -19,6 +19,7 @@ phase4/audit/probe_lock.json
 phase4/dev_splits/split_manifest.json
 phase4/dev_splits/nested_manifest.json
 phase4/policies/local_engineering_lock.json
+phase4/policies/center_crop_development_lock.json
 phase4/policies/nested_development_lock.json
 phase4/policies/voi_recenter_lock.json
 phase4/llm/access_status.json
@@ -30,6 +31,8 @@ phase4/medical_review/local_engineering_pilot.json
 phase4/tool_value/acquisition_opportunity.md
 phase4/tool_value/bank_probe.json
 phase4/tool_value/bank_full.json
+phase4/tool_value/center_crop_bank_receipt.json
+phase4/tool_value/center_crop_result.json
 phase4/tool_value/development_group_audit.csv
 phase4/tool_value/development_main_comparison.csv
 phase4/tool_value/nested_bank.json
@@ -49,6 +52,7 @@ phase4/ui_acceptance/browser.json
 scripts/audit_phase4_remote_preflight.py
 scripts/browser_phase4_smoke.py
 scripts/phase4_bank.py
+scripts/phase4_crop_screen.py
 scripts/phase4_local_chain.py
 scripts/phase4_nested.py
 scripts/phase4_nested_compare.py
@@ -61,6 +65,7 @@ scripts/phase4_voi_diagnostic.py
 scripts/verify_phase4_development.py
 scripts/verify_phase4_nested.py
 src/skinguard/phase4_development.py
+src/skinguard/phase4_crop.py
 src/skinguard/phase4_medical.py
 src/skinguard/phase4_matched.py
 src/skinguard/phase4_remote.py

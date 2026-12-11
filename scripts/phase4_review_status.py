@@ -7,7 +7,7 @@ from sklearn.metrics import roc_auc_score
 
 from skinguard.data import load_json, write_json
 from skinguard.phase3_monet import run_monet
-from skinguard.phase4_review import KINDS, RATERS, ReviewStore
+from skinguard.phase4_review import KINDS, RATERS, ReviewStore, reviewed_rag_actions
 from skinguard.vision import real_cases
 
 
@@ -88,6 +88,7 @@ def main():
     status = {"submissions": {kind: sum(store.receipt(rater, kind) is not None for rater in RATERS)
                               for kind in KINDS},
               "monet_agreement": concept_summary(store), "medrag_agreement": medrag_summary(store),
+              "reviewed_rag_action_mappings": sum(map(len, reviewed_rag_actions(store).values())),
               "formal_enabled": False,
               "note": "Summarization does not authorize concepts, evidence mappings, or remote use."}
     write_json(Path("phase4/medical_review/submission_status.json"), status)

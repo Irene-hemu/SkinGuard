@@ -8,13 +8,16 @@
   "evidence": [
     "medical_review/review_preparation.json",
     "medical_review/local_engineering_pilot.json",
-    "medical_review/submission_status.json"
+    "medical_review/submission_status.json",
+    "llm/remote_preflight.json"
   ],
   "scope": "real local PAD and real retrieval; no therapeutic or verified concept claim",
   "next": "Two actual independent approvals for concepts and relevance; no completed human submission yet.",
   "evidence_sha256": {
     "medical_review/review_preparation.json": "707a90b6f7117c0318b9dbf0c066418a7edcf3d2592f8fd867428eb99f1d4b6e",
     "medical_review/local_engineering_pilot.json": "cf742f01217b210d9b07b0411fb9b24c23ac663b9bc456d865b062f0f8b38a51",
-    "medical_review/submission_status.json": "467b7ea2e0228d0130b6718a2f9eb3544b2808704bfdcafa626df5c8752fce07"
-  }
+    "medical_review/submission_status.json": "609aad83919970363ba08e053bb7ba88914a829afb2516ecabec1906618a0358",
+    "llm/remote_preflight.json": "96a0dfa56b50e502e63d365422e7aaedbb6d6fc939a48d168b5a11a9104ce4fa"
+  },
+  "action_mapping_status": "Implemented independent dual-review tool intersection; 0 mappings with no submitted reviews."
 }
