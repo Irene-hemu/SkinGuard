@@ -22,6 +22,7 @@ phase4/policies/local_engineering_lock.json
 phase4/policies/nested_development_lock.json
 phase4/policies/voi_recenter_lock.json
 phase4/llm/access_status.json
+phase4/llm/remote_preflight.json
 phase4/medical_review/held_questions.json
 phase4/medical_review/review_preparation.json
 phase4/medical_review/submission_status.json
@@ -45,6 +46,7 @@ phase4/results/mechanism_analysis.md
 phase4/results/nested_by_fold.csv
 phase4/results/nested_evidence.json
 phase4/ui_acceptance/browser.json
+scripts/audit_phase4_remote_preflight.py
 scripts/browser_phase4_smoke.py
 scripts/phase4_bank.py
 scripts/phase4_local_chain.py
@@ -60,6 +62,8 @@ scripts/verify_phase4_development.py
 scripts/verify_phase4_nested.py
 src/skinguard/phase4_development.py
 src/skinguard/phase4_medical.py
+src/skinguard/phase4_matched.py
+src/skinguard/phase4_remote.py
 src/skinguard/phase4_review.py
 src/skinguard/phase4_value.py
 """.split() + [f"phase4/gates/P4-{i}/gate_report.json" for i in range(7)]

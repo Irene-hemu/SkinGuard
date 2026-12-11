@@ -9,12 +9,12 @@
   ],
   "scope": "Real PAD automation, credential-gated review materials and immutable CSV submission controls. No reviewer answers or real external calls.",
   "python_regression": {
-    "passed": 101,
+    "passed": 112,
     "subtests": 19,
     "known_deprecation_warnings": 1
   },
   "next": "Record actual human submissions and perform eventual locked remote browser acceptance when enabled.",
   "evidence_sha256": {
-    "ui_acceptance/browser.json": "c3027353d637e11e4771912980dc55bab794d2dc73a86fdfeae7332b3c5070eb"
+    "ui_acceptance/browser.json": "65b50cfa09deb4d82007d7fea2c35838ceff337d89cd537a2ca1307bad6f0863"
   }
 }

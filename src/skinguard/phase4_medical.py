@@ -262,22 +262,26 @@ def protocol_version():
 
 def readiness(root):
     import sqlite3
-    from contextlib import closing
     from .phase2_provider import CANONICAL_LEDGER_ROOT
     from .phase3_monet import available
+    from .phase4_remote import read_campaign_budget
+    from .phase4_review import RATERS, ReviewStore
 
     requests = None
     path = CANONICAL_LEDGER_ROOT / "phase2_llm.sqlite"
     if path.is_file():
         try:
-            with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-                charged, = db.execute("SELECT count(*) FROM phase2_calls").fetchone()
-                cap, = db.execute("SELECT request_cap FROM phase2_global_limits WHERE id=1").fetchone()
-                requests = {"charged": charged, "cap": cap}
-        except sqlite3.Error:
+            ledger = read_campaign_budget(path)
+            requests = {"charged": ledger["charged"], "cap": ledger["request_cap"],
+                        "remaining": ledger["remaining"]}
+        except (sqlite3.Error, ValueError):
             pass
+    store = ReviewStore(root)
+    submissions = {kind: sum(store.submission_path(rater, kind).is_file() for rater in RATERS)
+                   for kind in ("monet", "medrag")}
     manifest = MedRAG().manifest() or {}
     return {"mode": STUDY_MODE, "monet": available(root), "medrag_version": manifest.get("index_version"),
             "concept_review": "pending_two_reviewers", "evidence_review": "pending_two_reviewers",
+            "review_submissions_present": submissions,
             "medical_api": "payload_authorization_and_capacity_pending", "ledger": requests,
             "protocol_sha256": protocol_version()}

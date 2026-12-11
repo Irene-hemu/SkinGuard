@@ -618,7 +618,10 @@ async function showPhase4() {
   panel.replaceChildren(node("h3","第四阶段准备状态"),
     node("p","本地索引 " + (data.medrag_version || "未准备") + " · " + (data.monet ? "MONET 已准备" : "MONET 未准备")),
     node("p","医学概念与文献适用性待双人审核 · 远程医学策略等待字段授权与容量确认"),
-    node("p",data.ledger ? "校内 API 总账本 " + data.ledger.charged + " / " + data.ledger.cap : "校内 API 账本不可用"));
+    node("p","收到独立审核表 · MONET " + data.review_submissions_present.monet
+      + "/2 · MedRAG " + data.review_submissions_present.medrag + "/2"),
+    node("p",data.ledger ? "校内 API 总账本 " + data.ledger.charged + " / " + data.ledger.cap
+      + " · 账面余量 " + data.ledger.remaining : "校内 API 账本不可用"));
 }
 async function phase4Results() {
   const data = await api("/api/phase4/results");

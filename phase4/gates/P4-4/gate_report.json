@@ -1,14 +1,17 @@
 {
   "status": "blocked_before_execution",
   "commands": [
-    "read-only SQLite aggregate audit"
+    "scripts/audit_phase4_remote_preflight.py --write",
+    "pytest tests/test_phase4_remote.py"
   ],
   "evidence": [
-    "llm/access_status.json"
+    "llm/access_status.json",
+    "llm/remote_preflight.json"
   ],
-  "scope": "0 new attempts",
+  "scope": "Read-only real campaign and local matched preflight; controlled-clock policy tests, zero new provider calls.",
   "next": "Obtain full scoped approval and verify server capacity; preserve remote-only trajectory.",
   "evidence_sha256": {
-    "llm/access_status.json": "c66cc92a1a6c3e835ee1c376a93ff0b7d8be85a8b467066f614571e4bb0cb569"
+    "llm/access_status.json": "c66cc92a1a6c3e835ee1c376a93ff0b7d8be85a8b467066f614571e4bb0cb569",
+    "llm/remote_preflight.json": "509739a159a38d179be8c9e04dfec264574971bf7e76a6653c13db5e59a72ac7"
   }
 }
