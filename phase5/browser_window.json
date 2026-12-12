@@ -1,0 +1,31 @@
+{
+  "status": "pass",
+  "checks": [
+    "credential-gated real blind photograph and local evidence; no human answers created",
+    "remote policy and invalid budget rejected before execution",
+    "real PAD automatic retrieval and one-tool single step",
+    "refresh restores run, resume fills 13 slots, hard stop at 33 visual units",
+    "branch preserves consumed budget and invalidates evidence; parent observation stays intact",
+    "real browser R1 reproduces all 33 sealed actions and the 13-case reference queue",
+    "numeric SSE interruption and nested shortlist comparison displayed",
+    "aggregate-only export and locked development comparison",
+    "GPT sealed results and all seven retrieval windows visible"
+  ],
+  "page_errors": [],
+  "real_pad": true,
+  "formal_medical_llm": false,
+  "final_costs": {
+    "api_requests": 0,
+    "cache_hits": 29,
+    "physical_forwards": 4,
+    "rag_queries": 33,
+    "rag_seconds": 0.05840376764535904,
+    "tool_failures": 0
+  },
+  "strong_comparator": {
+    "action_parity": 33,
+    "queue_parity": 13,
+    "study_mode": "real_local_preregistered_comparator",
+    "lock_sha256": "d6b95c0a0c93ffa1efd60dbcde82562b0a7ffd0c3a8ec01c2388e47b362380ff"
+  }
+}
