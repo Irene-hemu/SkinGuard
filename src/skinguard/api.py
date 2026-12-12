@@ -165,6 +165,24 @@ def create_app(root=None):
         return ok({"scope": "nested_development", "results": results, "streams": streams,
                    "first_window": comparison})
 
+    @app.get("/api/phase5/results")
+    def phase5_results():
+        directory = Path(__file__).resolve().parents[2] / "phase5"
+        results = directory / "results.json"
+        if not results.is_file():
+            return ok(None)
+        report = json.loads(results.read_text())
+        audit_path = directory / "audit.json"
+        audit = json.loads(audit_path.read_text()) if audit_path.is_file() else {}
+        arms = {}
+        for name, row in report["arms"].items():
+            arms[name] = {k: row.get(k) for k in (
+                "status", "spent", "initial_fn", "captured_fn", "distinct_cases", "matched", "selected_matches")}
+            if report["binding"] == audit.get("binding") and name in audit["arms"]:
+                arms[name]["rounds"] = audit["arms"][name]["windows"]
+        return ok({"arms": arms, "requests": len(report["receipts"]),
+                   "plans": sum(r["code"] == "VALIDATED" for r in report["receipts"])})
+
     def phase4_reviewer(request):
         from .phase4_review import ReviewStore
         reviews = ReviewStore(store.root)

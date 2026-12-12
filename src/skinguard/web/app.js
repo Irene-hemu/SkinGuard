@@ -625,6 +625,38 @@ async function showPhase4() {
     node("p",data.ledger ? "校内 API 总账本 " + data.ledger.charged + " / " + data.ledger.cap
       + " · 账面余量 " + data.ledger.remaining : "校内 API 账本不可用"));
 }
+async function phase5Results() {
+  const data = await api("/api/phase5/results");
+  const panel = $("#phase5-results");
+  panel.hidden = !data;
+  if (!data) return;
+  const signature = JSON.stringify(data);
+  if (panel.dataset.signature === signature) return;
+  panel.dataset.signature = signature;
+  panel.replaceChildren(node("h3", "GPT 反馈实验 · PAD 开发集 67 例"),
+    node("p", data.requests + " 次串流请求 · " + data.plans + " 份有效计划 · 13 个复核名额"),
+    node("p", "检索提示来自本地文献与工具的技术匹配，医学适用性待审核。"));
+  const names = {GPT_retrieval:"GPT + 检索提示", GPT_masked:"GPT · 遮蔽提示",
+    rule_retrieval:"规则 + 检索提示", rule_masked:"规则 · 遮蔽提示", R1:"R1 边界", C2:"直接 DINO"};
+  for (const [key, name] of Object.entries(names)) {
+    const arm = data.arms[key];
+    if (!arm) continue;
+    const outcome = arm.status === "complete" ? "捕获 " + arm.captured_fn + "/" + arm.initial_fn : "中断";
+    const title = name + " · " + outcome + " · " + arm.spent + " 次检查";
+    if (!arm.rounds) {
+      panel.append(node("p", title));
+      continue;
+    }
+    const details = node("details", null);
+    details.append(node("summary", title), node("p", "覆盖 " + arm.distinct_cases + " 例 · 选择带提示的检查 "
+      + arm.selected_matches + "/" + arm.matched));
+    const rounds = node("ol", null);
+    for (const round of arm.rounds) rounds.append(node("li", "DINO " + round.D + " · MONET " + round.M
+      + " · 带提示的选择 " + round.selected_matches + " · 队列替换 " + round.queue_replacements + " 例"));
+    details.append(rounds);
+    panel.append(details);
+  }
+}
 async function phase4Results() {
   const data = await api("/api/phase4/results");
   const records = node("ul",null);
@@ -668,7 +700,7 @@ async function poll() {
       await lockedResults();
       await secondResults();
       await phase3Results();
-      await phase4Results();
+      await Promise.all([phase4Results(), phase5Results()]);
     }
   } catch (error) {notice(error.message,true);} finally {polling = false;}
 }

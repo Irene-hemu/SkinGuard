@@ -1,0 +1,7 @@
+{
+  "scope":"Additional local mechanism test after GPT retrieval decisions, before viewing their endpoint. Exploratory only. Same development roles, K=13 B=33.",
+  "motivation":"A nonempty global catalog makes the live match indicator equivalent to a D disagreement threshold. Test source-specific check utility using group OOF measurements instead of the binary catalog flag alone.",
+  "procedure":"For riskfit negatives use the existing four group folds. Fit base+D and base+D+numeric MONET subsets on fold complements. For each outer riskfit example measure held Brier improvement of the subset. At decision time after D, select 24 nearest riskfit examples by standardized base logit and observed D score. Prioritize M only if the source-supported dimensions improve mean held Brier locally. Keep full R3 for post-acquisition risk and same rule ordering. No access to hidden M before acquiring it. No clinical signs inferred.",
+  "controls":["matched source dimensions","remaining dimensions","all dimensions","empty evidence","threshold only"],
+  "evaluation":"Freeze queues before scoring. Report all arms and four-fold development transfer of matched versus threshold and empty when feasible. No remote calls."
+}
