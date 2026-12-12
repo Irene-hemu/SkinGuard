@@ -50,7 +50,7 @@ def main():
     k = lock["k"]
     report = {"scope":"first observed window, no FN endpoint; post hoc retrieval was not part of E1",
               "binding":control["binding"], "new_api_attempts":0, "physical_forwards":0}
-    mapping = reviewed_rag_actions(ReviewStore(root))
+    mapping = reviewed_rag_actions(ReviewStore(root), development_only=True)
     before = set(order(initial)[:k])
     after = {}
     for arm in ("E0","E1"):

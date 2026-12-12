@@ -3,7 +3,8 @@
   "commands": [
     "scripts/phase4_review_packet.py",
     "scripts/phase4_local_chain.py",
-    "scripts/phase4_review_status.py"
+    "scripts/phase4_review_status.py",
+    "scripts/phase4_retrieval_overlap.py"
   ],
   "evidence": [
     "medical_review/review_preparation.json",
@@ -11,17 +12,19 @@
     "medical_review/submission_status.json",
     "llm/remote_preflight.json",
     "llm/query_coverage.json",
-    "llm/first_window.json"
+    "llm/first_window.json",
+    "medical_review/retrieval_overlap.json"
   ],
   "scope": "real local PAD and real retrieval; no therapeutic or verified concept claim",
-  "next": "Two actual independent approvals for concepts and relevance; no completed human submission yet.",
+  "next": "Two independent clinical applicability reviews required. Held questions repeat source rankings and cannot establish generalization to new intents.",
   "evidence_sha256": {
     "medical_review/review_preparation.json": "707a90b6f7117c0318b9dbf0c066418a7edcf3d2592f8fd867428eb99f1d4b6e",
     "medical_review/local_engineering_pilot.json": "cf742f01217b210d9b07b0411fb9b24c23ac663b9bc456d865b062f0f8b38a51",
     "medical_review/submission_status.json": "609aad83919970363ba08e053bb7ba88914a829afb2516ecabec1906618a0358",
     "llm/remote_preflight.json": "96a0dfa56b50e502e63d365422e7aaedbb6d6fc939a48d168b5a11a9104ce4fa",
     "llm/query_coverage.json": "706d9206d2c116c7195643231512a1f2d0e270f4589a59396be21de56fc6eda1",
-    "llm/first_window.json": "1c2a99fb3122f9dce460e7b33a5f751dd622a53d5cd890fee4392da505159bae"
+    "llm/first_window.json": "1c2a99fb3122f9dce460e7b33a5f751dd622a53d5cd890fee4392da505159bae",
+    "medical_review/retrieval_overlap.json": "a5cacfeff1e1227a47cb2756c61f9ecf8d8ca0b08c23a0a2996ecd95c381204c"
   },
   "action_mapping_status": "Implemented independent dual-review tool intersection; 0 mappings with no submitted reviews."
 }

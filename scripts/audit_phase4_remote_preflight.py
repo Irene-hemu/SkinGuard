@@ -51,7 +51,7 @@ def main():
     trace = load_json(pilot_artifact)
     if trace["lock_sha256"] != pilot_report["lock_sha256"] or trace["run"]["split"] != "policy_validation":
         raise ValueError("Unexpected pilot lock or dataset")
-    reviewed = reviewed_rag_actions(ReviewStore(root))
+    reviewed = reviewed_rag_actions(ReviewStore(root), development_only=True)
     states = audit_plans(trace, reviewed)
     if states["matching_views"] != states["paired_states"]:
         raise ValueError("Paired views do not share the same action set")

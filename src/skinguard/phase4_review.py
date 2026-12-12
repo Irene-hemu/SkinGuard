@@ -162,25 +162,32 @@ class ReviewStore:
         return result
 
 
-def reviewed_rag_actions(store):
-    """Derive the exact source/version/intent to tool mapping from independent reviews."""
+def shared_reviewed_tools(left, right):
+    """Require both reviewers to support the same tool on the same evidence."""
+    for field in ("question_id", "source_id", "source_version", "query_intent", "material_sha256"):
+        if not left.get(field) or left[field] != right.get(field):
+            return set()
+    for row in (left, right):
+        if (row.get("modality") != "clinical_photo" or row.get("overreaches") != "no"
+                or any(row.get(field) != "yes" for field in RAG_POSITIVE_FIELDS)):
+            return set()
+    return {tool for field, tool in RAG_ACTION_FIELDS.items()
+            if left.get(field) == right.get(field) == "yes"}
+
+
+def reviewed_rag_actions(store, *, development_only=False):
+    """Keep held responses out of the mapping used for development."""
     if not all(store.receipt(rater, "medrag") for rater in RATERS):
         return {}
-    keys = ("question_id", "source_id", "source_version", "query_intent", "material_sha256")
-
-    def decisions(rater):
-        approved = {}
-        for row in load_json(store.submission_path(rater, "medrag")):
-            key = tuple(row.get(field) for field in keys)
-            if (all(key) and row.get("modality") == "clinical_photo" and row.get("overreaches") == "no"
-                    and all(row.get(field) == "yes" for field in RAG_POSITIVE_FIELDS)):
-                approved[key] = {tool for field, tool in RAG_ACTION_FIELDS.items() if row.get(field) == "yes"}
-        return approved
-
-    left, right = (decisions(rater) for rater in RATERS)
+    left, right = (load_json(store.submission_path(rater, "medrag")) for rater in RATERS)
+    by_source = {(r["question_id"], r["source_id"]): r for r in right}
     mapping = {}
-    for key in left.keys() & right.keys():
-        shared = left[key] & right[key]
+    for row in left:
+        if development_only and not row["question_id"].startswith("historical-"):
+            continue
+        other = by_source.get((row["question_id"], row["source_id"]), {})
+        shared = shared_reviewed_tools(row, other)
         if shared:
-            mapping.setdefault(key[1:4], set()).update(shared)
+            key = (row["source_id"], row["source_version"], row["query_intent"])
+            mapping.setdefault(key, set()).update(shared)
     return mapping

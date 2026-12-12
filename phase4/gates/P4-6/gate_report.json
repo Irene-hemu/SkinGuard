@@ -11,7 +11,7 @@
   ],
   "scope": "PAD browser and R1 parity verified. Shows actual delayed stream interruption and first-window comparison. No formal medical remote arm.",
   "python_regression": {
-    "passed": 123,
+    "passed": 124,
     "subtests": 19,
     "known_deprecation_warnings": 1
   },

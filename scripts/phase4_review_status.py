@@ -7,7 +7,7 @@ from sklearn.metrics import roc_auc_score
 
 from skinguard.data import load_json, write_json
 from skinguard.phase3_monet import run_monet
-from skinguard.phase4_review import KINDS, RATERS, ReviewStore, reviewed_rag_actions
+from skinguard.phase4_review import KINDS, RATERS, ReviewStore, reviewed_rag_actions, shared_reviewed_tools
 from skinguard.vision import real_cases
 
 
@@ -65,9 +65,7 @@ def medrag_summary(store):
     for question, responses in by_question.items():
         category = classes[question]
         if category == "positive":
-            supported = any(all(all(r[k] == "yes" for k in ("answers_question","photo_applicable",
-                                                           "supports_executable_check","citation_locatable"))
-                                and r["overreaches"] == "no" for r in pair) for pair in responses)
+            supported = any(shared_reviewed_tools(*pair) for pair in responses)
         else:
             supported = all(all(r["correct_refusal_or_downgrade"] == "yes" for r in pair) for pair in responses)
         metrics[question.split("-")[0]][category].append(supported)
@@ -88,7 +86,7 @@ def main():
     status = {"submissions": {kind: sum(store.receipt(rater, kind) is not None for rater in RATERS)
                               for kind in KINDS},
               "monet_agreement": concept_summary(store), "medrag_agreement": medrag_summary(store),
-              "reviewed_rag_action_mappings": sum(map(len, reviewed_rag_actions(store).values())),
+              "reviewed_rag_action_mappings": sum(map(len, reviewed_rag_actions(store, development_only=True).values())),
               "formal_enabled": False,
               "note": "Summarization does not authorize concepts, evidence mappings, or remote use."}
     write_json(Path("phase4/medical_review/submission_status.json"), status)

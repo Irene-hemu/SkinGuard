@@ -88,7 +88,7 @@ def main():
         "strong_minus_c2": interval(traces["Strong"]["queue"], traces["C2"]["queue"], truth_rows),
         "fn_capture_estimable": bool(sum(truth.values())),
         "panel_cases_in_existing_monet_blind_review": len(annotation_cases & bounded.keys()),
-        "reviewed_rag_action_mappings": sum(map(len, reviewed_rag_actions(review).values())),
+        "reviewed_rag_action_mappings": sum(map(len, reviewed_rag_actions(review, development_only=True).values())),
         "submitted_independent_reviews": {kind: sum(bool(review.receipt(rater, kind)) for rater in RATERS)
                                           for kind in ("monet", "medrag")},
         "authorized_medical_fields": authorization["medical_or_multicase_payload_authorized"],

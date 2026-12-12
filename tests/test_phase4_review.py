@@ -49,6 +49,19 @@ def test_action_mapping_requires_two_positive_reviews_for_same_snapshot(tmp_path
     assert reviewed_rag_actions(store) == {}
     store.write_submission("B", "medrag", [proof | accepted])
     assert reviewed_rag_actions(store) == {("chapter-3", "archive", "image_quality"): {SECOND}}
+    assert reviewed_rag_actions(store, development_only=True) == {}
+
+
+def test_support_requires_same_specific_tool():
+    from skinguard.phase4_review import shared_reviewed_tools, RAG_POSITIVE_FIELDS
+    from skinguard.runtime import SECOND
+
+    material = {"question_id": "historical-01", "source_id": "source", "source_version": "v",
+                "material_sha256": "same", "modality": "clinical_photo", "query_intent": "texture",
+                "overreaches": "no"} | dict.fromkeys(RAG_POSITIVE_FIELDS, "yes")
+    dino = material | {"dino_action": "yes"}
+    assert shared_reviewed_tools(dino, material | {"monet_action": "yes"}) == set()
+    assert shared_reviewed_tools(dino, dino) == {SECOND}
 
 
 def test_action_mapping_rejects_stale_or_unapproved_checks(tmp_path):

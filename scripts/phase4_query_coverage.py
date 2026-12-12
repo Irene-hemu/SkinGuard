@@ -23,7 +23,7 @@ def main():
         raise ValueError("Invalid focus data")
     cutoff = float(np.quantile(list(fit.values()), lock["focus_quantile"]))
     store = ReviewStore(root)
-    reviewed = reviewed_rag_actions(store)
+    reviewed = reviewed_rag_actions(store, development_only=True)
     material = load_json(store.vault / "medrag/local_review_material.json")
     packet = {(e["source_id"], q["source_version"], q["query_intent"])
               for q in material if q["question_id"].startswith("historical-")
