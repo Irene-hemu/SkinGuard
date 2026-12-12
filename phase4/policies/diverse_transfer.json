@@ -1,0 +1,8 @@
+{
+  "scope": "Transfer diagnostic for the one locked shortlist intervention, reused four-fold PAD development. No further model or rule selection.",
+  "candidate_lock": "c9258e47993da3991bec5a845b47bea6b4377a15c2fed2f972b6aea7965450b6",
+  "nested_lock": "50d7558587532f4fc909bb0e343946dee4aebb2da9f88ebebc3f8919195717d1",
+  "policy": "Use R3 with 6-action windows on the existing nested group partitions. Compare pools 6 (original) vs 12 (locked diversity change) with deterministic first legal tool each. Window count determined by each fold budget.",
+  "controls": ["R1_boundary", "C2"],
+  "metrics": "FN capture, paired fixed queue component bootstrap, tied slots, group residuals, tool costs, failures and per fold outcomes. Exclude test roles. No remote or medical claims."
+}
