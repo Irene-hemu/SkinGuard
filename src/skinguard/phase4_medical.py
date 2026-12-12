@@ -7,6 +7,7 @@ from time import perf_counter, time
 
 from .phase3_medrag import MedRAG
 from .phase3_monet import MONET
+from .phase4_strong import STRONG_POLICY, boundary_cases, predict_score
 from .runtime import CROP, SECOND, tie
 from .store import encode, uid
 
@@ -163,10 +164,15 @@ def options(run, *, monet=True):
     remaining = run["budget"] - run["spent"]
     if remaining < 1 or run["k"] == 0:
         return []
-    negative = sorted((c for c in run["cases"] if c["base"] == 0), key=lambda c: (-c["risk"], tie(c["id"])))
-    boundary = negative[run["k"] - 1]["risk"]
+    if run["policy"] == STRONG_POLICY:
+        ordered = boundary_cases(run["cases"], run["k"])
+        monet = False
+    else:
+        negative = sorted((c for c in run["cases"] if c["base"] == 0), key=lambda c: (-c["risk"], tie(c["id"])))
+        boundary = negative[run["k"] - 1]["risk"]
+        ordered = sorted(negative, key=lambda c: (abs(c["risk"] - boundary), tie(c["id"])))
     available = []
-    for case in sorted(negative, key=lambda c: (abs(c["risk"] - boundary), tie(c["id"]))):
+    for case in ordered:
         checks = allowed_checks(case, remaining, monet=monet)
         if checks and not case.get("visual_stopped"):
             available.append((case, checks))
@@ -219,7 +225,15 @@ def execute(root, run, case, execution, *, condition="related"):
     from .vision import real_tool
 
     action = execution["action"]
-    if execution.get("phase4_action_id"):
+    if run["policy"] == STRONG_POLICY:
+        remaining = run["budget"] - run["spent"] + execution["cost"]
+        if action != SECOND or not any(check.action_id == execution.get("phase4_action_id")
+                                       for check in allowed_checks(case, remaining, monet=False)):
+            raise ValueError("Stale comparator action")
+        plan = {"decision": {"reason": "r1_boundary"},
+                "retrieval": {"status": "comparator_no_retrieval", "requests": 0, "seconds": 0.0,
+                              "evidence": [], "adopted": False}}
+    elif execution.get("phase4_action_id"):
         remaining = run["budget"] - run["spent"] + execution["cost"]
         plan = proposal(case, remaining, monet=execution["phase4_monet"], condition=condition)
         if not plan["chosen"] or plan["chosen"]["action_id"] != execution["phase4_action_id"]:
@@ -237,12 +251,17 @@ def execute(root, run, case, execution, *, condition="related"):
     return result | {"phase4_plan": plan, "receipt": asdict(receipt)}
 
 
-def apply_result(run, case, execution, result):
+def apply_result(run, case, execution, result, *, strong_heads=None):
     previous = case["risk"]
     case["observations"][execution["action"]] = execution | result
-    dino = seen(case).get(SECOND)
-    case["risk"] = dino["score"] if dino else case["p"]
-    case["risk_model"] = RISK_VERSION
+    if run["policy"] == STRONG_POLICY:
+        if strong_heads is not None:
+            case["risk"] = predict_score(strong_heads, case)
+        case["risk_model"] = "r1-boundary-frozen"
+    else:
+        dino = seen(case).get(SECOND)
+        case["risk"] = dino["score"] if dino else case["p"]
+        case["risk_model"] = RISK_VERSION
     observation = case["observations"][execution["action"]]
     observation.update(risk_before=previous, risk_after=case["risk"])
     retrieval = observation.get("phase4_plan", {}).get("retrieval", {})

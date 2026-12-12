@@ -74,6 +74,7 @@ def tick(root, owner=None):
 def tick_locked(store, owner):
     selected = None
     pending_live = None
+    phase4_heads = None
     job = None
     with store.connect(write=True) as db:
         store.put(db, "meta", {"id": "worker", "owner": owner, "pid": os.getpid(),
@@ -100,13 +101,19 @@ def tick_locked(store, owner):
             run["status"] = "running" if run["status"] == "queued" else run["status"]
             gain = None
             capabilities = None
+            phase4_heads = None
             if run["mode"] == "real":
                 from .phase2_web import require_versions
                 try:
                     require_versions(store.root,run)
                     if run.get("phase") == 4:
                         from .phase4_medical import protocol_version
-                        if run["phase4_protocol"] != protocol_version():
+                        from .phase4_strong import STRONG_POLICY, load_locked_head
+                        if run["policy"] == STRONG_POLICY:
+                            phase4_heads, expected_protocol = load_locked_head(store.root)
+                        else:
+                            expected_protocol = protocol_version()
+                        if run["phase4_protocol"] != expected_protocol:
                             raise Problem("PHASE4_LOCK_MISMATCH", "第四阶段协议已变化")
                 except Problem as exc:
                     run.update(status="blocked_config",error_code=exc.code,revision=run["revision"]+1)
@@ -222,7 +229,7 @@ def tick_locked(store, owner):
                         case["risk"] = (case["p"] + sum(scores)) / (1 + len(scores))
                     elif latest.get("phase") == 4:
                         from .phase4_medical import apply_result
-                        apply_result(latest, case, execution, result)
+                        apply_result(latest, case, execution, result, strong_heads=phase4_heads)
                     elif latest.get("phase") in {2, 3}:
                         from .phase2_web import refresh_risk
                         refresh_risk(store.root,latest,case)

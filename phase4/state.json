@@ -20,8 +20,8 @@
     "remote E2/E4 payload authorization and service capacity",
     "untouched evaluation data"
   ],
-  "next_action": "Retain the 20-case no-FN pilot for mechanism only with no redraw. Require dual concept and action review, authorized medical payload and verified provider quota before launch. The 67-case development efficacy protocol is not replaced.",
-  "git_commit": "e1de490",
+  "next_action": "After actual dual reviews, explicit remote field and provider capacity authorization, resume the locked Phase 4 comparisons. Independent confirmation requires untouched authorized data.",
+  "git_commit": "aa0eaa6",
   "lock_hash": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
   "best_candidate": {
     "name": "R1_boundary",
@@ -31,7 +31,8 @@
     "logical_forwards": 295,
     "comparison": "ties R2_boundary; fewer dependencies; chosen for next prospective lock"
   },
-  "last_evidence": "llm/remote_capacity_pilot.json",
+  "last_evidence": "ui_acceptance/browser.json",
   "nested_lock_hash": "50d7558587532f4fc909bb0e343946dee4aebb2da9f88ebebc3f8919195717d1",
-  "local_engineering_lock_hash": "ac6f25af09fd7a73f71100311d23bec691c0f6eb11fe7a56b9224acd401c5efa"
+  "local_engineering_lock_hash": "ac6f25af09fd7a73f71100311d23bec691c0f6eb11fe7a56b9224acd401c5efa",
+  "disposition": "PARTIAL_BLOCKED"
 }

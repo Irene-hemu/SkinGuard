@@ -6,6 +6,7 @@
     "real PAD automatic retrieval and one-tool single step",
     "refresh restores run, resume fills 13 slots, hard stop at 33 visual units",
     "branch preserves consumed budget and invalidates evidence; parent observation stays intact",
+    "real browser R1 reproduces all 33 sealed actions and the 13-case reference queue",
     "aggregate-only export and locked development comparison"
   ],
   "page_errors": [],
@@ -16,7 +17,13 @@
     "cache_hits": 29,
     "physical_forwards": 4,
     "rag_queries": 33,
-    "rag_seconds": 0.05457844212651253,
+    "rag_seconds": 0.0644543506205082,
     "tool_failures": 0
+  },
+  "strong_comparator": {
+    "action_parity": 33,
+    "queue_parity": 13,
+    "study_mode": "real_local_preregistered_comparator",
+    "lock_sha256": "d6b95c0a0c93ffa1efd60dbcde82562b0a7ffd0c3a8ec01c2388e47b362380ff"
   }
 }

@@ -5,16 +5,18 @@
     "pytest -q"
   ],
   "evidence": [
-    "ui_acceptance/browser.json"
+    "ui_acceptance/browser.json",
+    "policies/strong_web_lock.json"
   ],
-  "scope": "Real PAD automation, credential-gated review materials and immutable CSV submission controls. No reviewer answers or real external calls.",
+  "scope": "Real local engineering and frozen real R1 browser with exact action/queue parity. Formal remote browser waits on reviews and authorization.",
   "python_regression": {
-    "passed": 119,
+    "passed": 121,
     "subtests": 19,
     "known_deprecation_warnings": 1
   },
   "next": "Record actual human submissions and perform eventual locked remote browser acceptance when enabled.",
   "evidence_sha256": {
-    "ui_acceptance/browser.json": "8a84dd150ac6e00ce665f61bca853743a75d5c5ca92077380a589384e92be5b9"
+    "ui_acceptance/browser.json": "5f6eef87af0f8a3fe1196ff9aa7f896676a85703467214030c2dfaaf543e6bb3",
+    "policies/strong_web_lock.json": "d6b95c0a0c93ffa1efd60dbcde82562b0a7ffd0c3a8ec01c2388e47b362380ff"
   }
 }

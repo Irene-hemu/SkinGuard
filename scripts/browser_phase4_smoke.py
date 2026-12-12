@@ -1,5 +1,6 @@
 """Chrome acceptance for the genuine PAD local engineering batch."""
 import json
+from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess
@@ -24,6 +25,8 @@ def main():
     vault = root / "phase4/medical_review"
     vault.mkdir(parents=True, mode=0o700)
     (vault / "medrag").symlink_to(PROJECT / ".runtime/phase4/medical_review/medrag")
+    (root / "phase4/r1_boundary_head.json").symlink_to(
+        PROJECT / ".runtime/phase4/r1_boundary_head.json")
     python = PROJECT / ".runtime/clean-cpu-venv/bin/python"
     env = dict(os.environ, SKINGUARD_STATE=str(root), CUDA_VISIBLE_DEVICES="",
                OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2", SKINGUARD_TORCH_THREADS="2")
@@ -162,13 +165,40 @@ def main():
                 assert (branched["observations"][event["data"]["action"]]["phase4_plan"]["retrieval"]["status"]
                         == "stale_after_branch")
                 checks.append("branch preserves consumed budget and invalidates evidence; parent observation stays intact")
+                page.goto(ORIGIN + "/#workspace")
+                page.locator("#run-form [name=phase]").select_option("4")
+                page.locator("#run-form [name=policy]").select_option("P4-strong-boundary")
+                page.locator("#run-form button[type=submit]").click()
+                expect(page.locator("#mode")).to_contain_text("冻结 R1 对照")
+                strong_id = wait_for(lambda: (new_id if (new_id := page.locator("#run-picker").input_value())
+                                              and new_id != run_id else None))
+                strong_path = "/api/runs/" + strong_id
+                assert read(strong_path)["policy"] == "P4-strong-boundary"
+                page.locator('[data-operation="start"]').click()
+                comparator = wait_for(lambda: (r if (r := read(strong_path))["status"] == "completed" else None))
+                assert comparator["spent"] == 33 and comparator["stop_reason"] == "budget"
+                assert comparator["phase4_costs"]["api_requests"] == comparator["phase4_costs"]["rag_queries"] == 0
+                reference_path = PROJECT / ".runtime/phase4/real_strong_comparator.json"
+                strong_lock = json.loads((PROJECT / "phase4/policies/strong_web_lock.json").read_text())
+                reference_bytes = reference_path.read_bytes()
+                assert sha256(reference_bytes).hexdigest() == strong_lock["reference_trace_sha256"]
+                reference = json.loads(reference_bytes)
+                queue = read(strong_path + "/review-queue")["reviews"]
+                assert [row["id"] for row in queue] == reference["queue"]
+                steps = [(event["data"]["case_id"], event["data"]["action"], event["data"]["status"] == "ok")
+                         for event in read(strong_path + "/events") if event["kind"] == "result"]
+                assert [list(step) for step in steps] == reference["trace"]
+                checks.append("real browser R1 reproduces all 33 sealed actions and the 13-case reference queue")
                 page.goto(ORIGIN + "/#evaluation")
                 expect(page.locator("#phase4-results")).to_contain_text("R1_boundary · 38/81")
                 checks.append("aggregate-only export and locked development comparison")
                 assert not errors, errors
                 browser.close()
                 receipt = {"status": "pass", "checks": checks, "page_errors": errors, "real_pad": True,
-                           "formal_medical_llm": False, "final_costs": complete["phase4_costs"]}
+                           "formal_medical_llm": False, "final_costs": complete["phase4_costs"],
+                           "strong_comparator": {"action_parity": len(steps), "queue_parity": len(queue),
+                                                 "study_mode": comparator["study_mode"],
+                                                 "lock_sha256": comparator["phase4_protocol"]}}
                 (output / "browser.json").write_text(json.dumps(receipt, indent=2) + "\n")
         finally:
             for process in processes:

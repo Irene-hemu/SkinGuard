@@ -19,6 +19,7 @@ phase4/audit/probe_lock.json
 phase4/dev_splits/split_manifest.json
 phase4/dev_splits/nested_manifest.json
 phase4/policies/local_engineering_lock.json
+phase4/policies/strong_web_lock.json
 phase4/policies/center_crop_development_lock.json
 phase4/policies/nested_development_lock.json
 phase4/policies/voi_recenter_lock.json
@@ -73,6 +74,7 @@ src/skinguard/phase4_crop.py
 src/skinguard/phase4_medical.py
 src/skinguard/phase4_matched.py
 src/skinguard/phase4_remote.py
+src/skinguard/phase4_strong.py
 src/skinguard/phase4_pilot.py
 src/skinguard/phase4_review.py
 src/skinguard/phase4_value.py

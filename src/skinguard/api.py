@@ -251,14 +251,23 @@ def create_app(root=None):
             if body.phase == 4:
                 from .phase4_development import main_budget
                 from .phase4_medical import POLICY, STUDY_MODE, protocol_version
+                from .phase4_strong import STRONG_MODE, STRONG_POLICY, load_locked_head, predict_score
                 from .vision import real_cases
-                if (body.mode, body.dataset, body.split, body.policy) != ("real", "pad", "policy_validation", POLICY):
+                if ((body.mode, body.dataset, body.split) != ("real", "pad", "policy_validation")
+                        or body.policy not in {POLICY, STRONG_POLICY}):
                     raise Problem("PHASE4_MODE_UNAVAILABLE", "仅启用真实 PAD 开发批次的本地工程流程", 400)
                 if (body.ratio, body.multiplier) != (.2, .5):
                     raise Problem("PHASE4_BUDGET_LOCK", "第四阶段固定 20% 复核名额和 50% 额外视觉预算", 400)
-                run = make_run("real", real_cases(store.root, body.split), .2, .5, POLICY, phase=4,
+                cases = real_cases(store.root, body.split)
+                lock_hash, mode = protocol_version(), STUDY_MODE
+                if body.policy == STRONG_POLICY:
+                    heads, lock_hash = load_locked_head(store.root)
+                    mode = STRONG_MODE
+                    for case in cases:
+                        case["risk"] = predict_score(heads, case)
+                run = make_run("real", cases, .2, .5, body.policy, phase=4,
                                dataset="pad", split=body.split, generation=generation(store.root),
-                               phase4_protocol=protocol_version(), study_mode=STUDY_MODE)
+                               phase4_protocol=lock_hash, study_mode=mode)
                 run["k"], run["budget"] = main_budget(len(run["negative"]))
                 store.put(db, "run", run)
                 store.event(db, run["id"], "created", mode="real", phase=4, dataset="pad")
@@ -537,6 +546,10 @@ def create_app(root=None):
                 store.put(db, "run", run)
                 store.event(db, run["id"], "cancel")
                 return summary(run)
+            if operation == "branch" and run.get("phase") == 4:
+                from .phase4_strong import STRONG_POLICY
+                if run["policy"] == STRONG_POLICY:
+                    raise Problem("PHASE4_FIXED_COMPARATOR", "冻结对照仅支持自动运行、暂停及恢复", 409)
             result = transition(run, operation, body)
             if result is not run and run.get("phase") == 4 and body.get("case_id"):
                 from .phase4_medical import seen

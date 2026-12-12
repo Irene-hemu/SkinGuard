@@ -71,7 +71,7 @@ function renderRun() {
   if (!run) return;
   const isReal = run.mode === "real";
   $("#mode").textContent = isReal ? (run.dataset === "ddi" ? "REAL · DDI 本地" :
-    run.phase === 4 ? "REAL · Phase 4 本地工程" :
+    run.phase === 4 ? (run.policy === "P4-strong-boundary" ? "REAL · Phase 4 冻结 R1 对照" : "REAL · Phase 4 本地工程") :
     run.phase === 3 ? "REAL · PAD Phase 3" : run.phase === 2 ? "REAL · PAD Phase 2" : "REAL · PAD-UFES-20") : "DEMO · 合成数据";
   $("#phase2-candidates").hidden = ![2,3,4].includes(run.phase);
   $("#mode").classList.toggle("real",isReal);
@@ -86,7 +86,8 @@ function renderRun() {
     btn.disabled = !allowed[op].includes(run.status) || (op === "evaluate" ? !run.sealed || run.human_modified
       : run.sealed || run.superseded);
   });
-  $("#branch-form").hidden = !state.caseId || run.status !== "paused" || run.superseded;
+  $("#branch-form").hidden = !state.caseId || run.status !== "paused" || run.superseded ||
+    run.policy === "P4-strong-boundary";
   $("#export-json").href = runURL() + "/export";
   $("#export-csv").hidden = run.phase === 4;
   $("#export-zip").hidden = run.phase === 4;
@@ -336,20 +337,21 @@ function refreshChoices() {
   const ddi = form.elements.dataset.value === "ddi";
   const select = form.elements.policy;
   const prev = select.value;
-  const options = phase4 ? [["P4-local-engineering","本地自动开发 · 证据待审核"]] : phase3 ? phase2Policies.filter(([id]) =>
+  const options = phase4 ? [["P4-local-engineering","本地自动开发 · 证据待审核"],
+    ["P4-strong-boundary","冻结 R1 边界 · DINO 对照"]] : phase3 ? phase2Policies.filter(([id]) =>
       ["Boundary","High-risk","Fixed-first","Random"].includes(id)) : phase2 ? phase2Policies : legacyPolicies;
   select.replaceChildren(...options.filter(([id]) =>
     (real || id !== "LLM") && (!real || id !== "A") &&
     (!phase2 || ((!ddi || !["LLM","C7"].includes(id)) && (id !== "LLM" || phase2Status.pad_cloud_authorized)))
   ).map(([id,text]) => node("option",text,{value:id})));
   if ([...select.options].some(option => option.value === prev)) select.value = prev;
+  else if (phase4) select.value = "P4-local-engineering";
   else if (phase2 || phase3) select.value = "Boundary";
   else if (!real) select.value = "B3";
   if (phase4) {
     form.elements.mode.value = "real";
     form.elements.ratio.value = ".2";
     form.elements.multiplier.value = ".5";
-    select.value = "P4-local-engineering";
   }
   for (const name of ["mode","ratio","multiplier"]) form.elements[name].disabled = phase4;
 }
