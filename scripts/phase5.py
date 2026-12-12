@@ -25,7 +25,7 @@ def run(arm,dev,profile,acquire,lock,binding,planner,live):
     scores = {c:profile.predict(r,[{}])[0] for c,r in dev.items()}
     windows,cache = [],{}
     started = time.perf_counter()
-    path = PRIVATE / f"{arm}.json"
+    path = PRIVATE / binding / f"{arm}.json"
     trace = {"binding":binding,"windows":windows,"status":"incomplete"}
     try:
         while session.spent < lock["b"]:
@@ -38,7 +38,7 @@ def run(arm,dev,profile,acquire,lock,binding,planner,live):
             else:
                 plan = rule(view)
             validate(encode(plan),view)
-            chosen = [options[a] for a in plan["actions"]]
+            chosen = [list(options[a]) for a in plan["actions"]]
             before = set(order(scores)[:lock["k"]])
             for c,t in chosen:
                 session.acquire(c,t)
@@ -127,7 +127,7 @@ def main(args):
                         matched=sum(len(w["evidence"]) for w in windows),
                         selected_matches=sum(a in w["evidence"] for w in windows for a in w["plan"]["actions"]),
                         distinct_cases=len({c for w in windows for c,t in w["chosen"]}),
-                        trace=digest((PRIVATE/f"{arm}.json").read_bytes()))
+                        trace=digest((PRIVATE/binding/f"{arm}.json").read_bytes()))
         if trace["status"] == "complete":
             info.update(evaluate(truth,trace["queue"],k=lock["k"]))
         else:
