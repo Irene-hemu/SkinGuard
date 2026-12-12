@@ -1,4 +1,5 @@
 """Explicitly authorized GPT gateway. Single canonical ledger and mandatory proxy."""
+from contextlib import closing
 from pathlib import Path
 import time
 from urllib.parse import urlsplit
@@ -45,6 +46,27 @@ class GPTStream(LivePolicy):
     def _stub_receipt(self,status,code,**fields):
         return super()._stub_receipt(status,code,**fields) | {"provider":"api.opentech.top"}
 
+    def _send(self,endpoint,model,key,text,visible,fingerprint,streaming,system,reserve_tokens):
+        # The gateway counts additional prompt overhead. Recheck the full reservation
+        # while holding the inherited shared transport lock.
+        ready = self.limiter.status(rpm_limit=self.rpm_limit,tpm_limit=self.tpm_limit,reserve_tokens=7500)
+        if ready["hard_block"] or reserve_tokens > 7500:
+            raise RuntimeError(ready["hard_block"] or "TOKEN_LIMIT")
+        if ready["next_allowed_at"] > time.time():
+            return self._stub_receipt("deferred","API_COOLING_DOWN")
+        return super()._send(endpoint,model,key,text,visible,fingerprint,streaming,system,7500)
+
+    def reconcile_overage(self,fingerprint,prior):
+        tokens = prior["total_tokens"]
+        if type(tokens) is not int or tokens > 7500:
+            raise RuntimeError("TOKEN_LIMIT")
+        with closing(self.ledger.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("UPDATE phase2_calls SET reserved_tokens=MAX(reserved_tokens,?) WHERE scope=? AND fingerprint=?",
+                       (tokens,self.scope,fingerprint))
+            db.execute("UPDATE phase3_transport_starts SET tokens=MAX(tokens,?) WHERE receipt_id=?",
+                       (tokens,prior["receipt_id"]))
+
     def _validate_content(self,content,visible,reserved):
         if (reserved.get("total_tokens") or 0) > reserved["reserved_tokens"]:
             reserved["code"] = "PROVIDER_TOKEN_BOUND_EXCEEDED"
@@ -66,7 +88,9 @@ class GPTStream(LivePolicy):
             if prior:
                 if prior["code"] == "VALIDATED" and prior["stream_complete"] and prior["status"] == "ok":
                     return validate(encode(prior["action"]),view)
-                if prior["code"] not in TRANSIENT | {"INVALID_DECISION","STREAM_TRUNCATED","API_HTTP_ERROR"}:
+                if prior["code"] == "PROVIDER_TOKEN_BOUND_EXCEEDED":
+                    self.reconcile_overage(fingerprint,prior)
+                elif prior["code"] not in TRANSIENT | {"INVALID_DECISION","STREAM_TRUNCATED","API_HTTP_ERROR"}:
                     raise RuntimeError(prior["code"])
                 attempt += 1
                 retry_at = max(prior.get("retry_after_at") or 0,prior.get("next_allowed_at") or 0)
