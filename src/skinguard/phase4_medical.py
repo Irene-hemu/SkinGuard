@@ -302,5 +302,5 @@ def readiness(root):
     return {"mode": STUDY_MODE, "monet": available(root), "medrag_version": manifest.get("index_version"),
             "concept_review": "pending_two_reviewers", "evidence_review": "pending_two_reviewers",
             "review_submissions_present": submissions,
-            "medical_api": "payload_authorization_and_capacity_pending", "ledger": requests,
+            "medical_api": "numeric_window_authorized_medical_review_pending", "ledger": requests,
             "protocol_sha256": protocol_version()}

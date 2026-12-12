@@ -74,7 +74,7 @@ def main():
                     return request.post(path, headers={"Idempotency-Key": uuid4().hex}, data=data)
 
                 page.goto(ORIGIN + "/#prepare")
-                expect(page.locator("#phase4-readiness")).to_contain_text("远程医学策略等待字段授权")
+                expect(page.locator("#phase4-readiness")).to_contain_text("开发集数值串流已授权")
                 assert request.get("/api/phase4/review/monet/template").status == 401
                 keys = json.loads((vault / "tokens.json").read_text())
                 signed = {"X-SkinGuard-Review": keys["A"]}
@@ -191,6 +191,9 @@ def main():
                 checks.append("real browser R1 reproduces all 33 sealed actions and the 13-case reference queue")
                 page.goto(ORIGIN + "/#evaluation")
                 expect(page.locator("#phase4-results")).to_contain_text("R1_boundary · 38/81")
+                expect(page.locator("#phase4-results")).to_contain_text("去重优先 · 37/81")
+                expect(page.locator("#phase4-results")).to_contain_text("4 次限流 · 0 个有效计划")
+                checks.append("numeric SSE interruption and nested shortlist comparison displayed")
                 checks.append("aggregate-only export and locked development comparison")
                 assert not errors, errors
                 browser.close()
@@ -199,7 +202,7 @@ def main():
                            "strong_comparator": {"action_parity": len(steps), "queue_parity": len(queue),
                                                  "study_mode": comparator["study_mode"],
                                                  "lock_sha256": comparator["phase4_protocol"]}}
-                (output / "browser.json").write_text(json.dumps(receipt, indent=2) + "\n")
+                (output / "browser_window.json").write_text(json.dumps(receipt, indent=2) + "\n")
         finally:
             for process in processes:
                 process.terminate()

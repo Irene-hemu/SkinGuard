@@ -619,7 +619,7 @@ async function showPhase4() {
   panel.hidden = false;
   panel.replaceChildren(node("h3","第四阶段准备状态"),
     node("p","本地索引 " + (data.medrag_version || "未准备") + " · " + (data.monet ? "MONET 已准备" : "MONET 未准备")),
-    node("p","医学概念与文献适用性待双人审核 · 远程医学策略等待字段授权与容量确认"),
+    node("p","开发集数值串流已授权 · 医学概念与文献适用性待双人审核"),
     node("p","收到独立审核表 · MONET " + data.review_submissions_present.monet
       + "/2 · MedRAG " + data.review_submissions_present.medrag + "/2"),
     node("p",data.ledger ? "校内 API 总账本 " + data.ledger.charged + " / " + data.ledger.cap
@@ -628,12 +628,21 @@ async function showPhase4() {
 async function phase4Results() {
   const data = await api("/api/phase4/results");
   const records = node("ul",null);
-  for (const row of data.results) records.append(node("li", row.policy + " · " + row.captured_fn
+  const labels = {pool6: "六动作 · 边界候选", pool12: "六动作 · 去重优先"};
+  for (const row of data.results) records.append(node("li", (labels[row.policy] || row.policy) + " · " + row.captured_fn
     + "/" + row.initial_fn + " · 额外前向 " + row.logical_forwards));
   const panel = $("#phase4-results");
   panel.hidden = false;
   panel.replaceChildren(node("h3","第四阶段组级开发比较"),records,
     node("p","独立数据、真实医学 RAG 对照和医学 LLM 对照待完成。"));
+  if (data.streams.length) panel.append(node("h3","校内数值串流 · 67 例开发批次"));
+  for (const run of data.streams) {
+    const name = run.arm === "e1" ? "E1 边界候选" : "E1 去重优先";
+    const result = run.status === "complete"
+      ? "捕获 " + run.captured_fn + "/" + run.initial_fn : "中断，捕获率不可估计";
+    panel.append(node("p", name + " · " + result + " · " + run.requests + " 次请求 · "
+      + run.rate_limits + " 次限流 · " + run.decisions + " 个有效计划"));
+  }
 }
 async function poll() {
   if (polling) return;

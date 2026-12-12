@@ -131,7 +131,31 @@ def create_app(root=None):
         if not path.is_file():
             return ok({"scope": "pending", "results": []})
         with path.open(newline="", encoding="utf-8") as handle:
-            return ok({"scope": "nested_development", "results": list(csv.DictReader(handle))})
+            results = list(csv.DictReader(handle))
+        transfer = path.with_name("diverse_transfer.json")
+        if transfer.is_file():
+            arms = json.loads(transfer.read_text())["arms"]
+            for name in ("pool6", "pool12"):
+                row = arms[name]
+                costs = row["costs"]
+                results.append({"policy": name, "captured_fn": row["captured_fn"],
+                                "initial_fn": row["initial_fn"],
+                                "logical_forwards": costs["predict_second_model"] + costs["run_monet"]})
+        streams = []
+        for arm in ("e1", "diverse"):
+            receipt = path.parents[1] / "llm" / f"{arm}_live.json"
+            if not receipt.is_file():
+                continue
+            report = json.loads(receipt.read_text())
+            attempts = report["receipts"]
+            summary = {"arm": arm, "requests": len(attempts), "status": report["status"],
+                       "rate_limits": sum(r["http_status"] == 429 for r in attempts),
+                       "decisions": sum(r["stream_complete"] and r["code"] == "VALIDATED" for r in attempts)}
+            if report["status"] == "complete":
+                endpoint = report["E1"] if arm == "e1" else report["endpoint"]
+                summary.update(captured_fn=endpoint["captured_fn"], initial_fn=endpoint["initial_fn"])
+            streams.append(summary)
+        return ok({"scope": "nested_development", "results": results, "streams": streams})
 
     def phase4_reviewer(request):
         from .phase4_review import ReviewStore
