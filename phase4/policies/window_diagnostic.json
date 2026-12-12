@@ -1,0 +1,10 @@
+{
+  "purpose": "Exploratory feedback-frequency diagnostic on reused policy_validation, no medical or remote claim",
+  "bank_sha256": "6275966a11373838caa2414298f26b8629c20f601ca67bc29dff87d1ff39caaf",
+  "n": 67, "k": 13, "b": 33,
+  "window": 4, "candidate_cases": 6,
+  "controls": ["R1", "R3"],
+  "allocation": "Boundary, one tool per case per window, first unobserved in profile order. Compare width 1 and 4. No feedback inside a window.",
+  "diagnostics": "Count distinct automatic query intents and verified source sets per window. No semantic use of MONET. No unreviewed source may influence action.",
+  "remote_design_only": "Two arms, 9 windows each, full window or terminal short plan including stop, seven pooled retries. No dispatch under this lock."
+}
