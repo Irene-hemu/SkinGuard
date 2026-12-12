@@ -1,0 +1,6 @@
+{
+  "purpose": "Sensitivity to indistinguishable choices after two-decimal transmission",
+  "parent_binding": "dfe2a4595a99d871f4b726a1689531858db9c4ca45986283d8a57390dfb62c37",
+  "null": "Permute slots only within exactly equal visible rows, holding the slot position tool template fixed. For each original seed replay its random plan twice, with and without within-tie permutation. Freeze both terminal queues before evaluation.",
+  "caveat": "Position encodes boundary priority. This tests the effect of losing that order inside equal rows, without assuming identical underlying cases."
+}
