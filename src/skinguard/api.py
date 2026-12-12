@@ -155,7 +155,15 @@ def create_app(root=None):
                 endpoint = report["E1"] if arm == "e1" else report["endpoint"]
                 summary.update(captured_fn=endpoint["captured_fn"], initial_fn=endpoint["initial_fn"])
             streams.append(summary)
-        return ok({"scope": "nested_development", "results": results, "streams": streams})
+        first_window = path.parents[1] / "llm/first_window.json"
+        comparison = None
+        if first_window.is_file():
+            audit = json.loads(first_window.read_text())
+            comparison = {arm: {key: audit[arm][key] for key in
+                          ("distinct_cases", "logical_checks", "remaining_tools_on_selected_cases")}
+                          for arm in ("E0", "E1")}
+        return ok({"scope": "nested_development", "results": results, "streams": streams,
+                   "first_window": comparison})
 
     def phase4_reviewer(request):
         from .phase4_review import ReviewStore

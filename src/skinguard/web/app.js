@@ -643,6 +643,14 @@ async function phase4Results() {
     panel.append(node("p", name + " · " + result + " · " + run.requests + " 次请求 · "
       + run.rate_limits + " 次限流 · " + run.decisions + " 个有效计划"));
   }
+  if (data.first_window) {
+    panel.append(node("h3", "去重候选首轮 · 同一批病例的工具分配"));
+    for (const [arm, title] of [["E0", "确定性对照"], ["E1", "deepseek-pro"]]) {
+      const row = data.first_window[arm];
+      panel.append(node("p", title + " · " + row.logical_checks + " 次检查覆盖 "
+        + row.distinct_cases + " 例 · 已查病例剩余可选动作 " + row.remaining_tools_on_selected_cases));
+    }
+  }
 }
 async function poll() {
   if (polling) return;

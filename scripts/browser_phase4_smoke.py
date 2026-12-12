@@ -193,6 +193,7 @@ def main():
                 expect(page.locator("#phase4-results")).to_contain_text("R1_boundary · 38/81")
                 expect(page.locator("#phase4-results")).to_contain_text("去重优先 · 37/81")
                 expect(page.locator("#phase4-results")).to_contain_text("4 次限流 · 0 个有效计划")
+                expect(page.locator("#phase4-results")).to_contain_text("deepseek-pro · 6 次检查覆盖 3 例")
                 checks.append("numeric SSE interruption and nested shortlist comparison displayed")
                 checks.append("aggregate-only export and locked development comparison")
                 assert not errors, errors
