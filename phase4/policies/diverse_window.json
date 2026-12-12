@@ -1,0 +1,10 @@
+{
+  "scope": "phase4-pad-dev-diverse-six-v1",
+  "parent_binding": "dfe2a4595a99d871f4b726a1689531858db9c4ca45986283d8a57390dfb62c37",
+  "hypothesis": "Selecting representatives from the nearest 12 eligible cases before filling duplicates reduces aliasing without lowering deterministic E0 capture.",
+  "change": "Keep the nearest member of each distinct authorized slot field combination, fill unused places by original distance, then restore distance order. Send at most six. Fixed tools, same R3, prompt, numeric fields and budget as E1.",
+  "gate": "Fewer than 22 participating tied slots across the six control windows and at least 6/11 captured. No further shortlist tuning on failure.",
+  "n": 67, "k": 13, "b": 33, "width": 6, "pool": 12,
+  "remote": "Conditional development only. Same campus SSE via proxy, same canonical ledger, no provider switch. At most 7 attempts including one retry, reserve 14 for matched medical arms. First dispatch after 900s from initial E1 start, retry no earlier than 1500s from initial start. Absolute deadline initial start + 1800s. Respect shared limits. No fallback.",
+  "purpose": "Fourth and last major strategy iteration, exploratory PAD development only. No concept or medical effect claims."
+}
