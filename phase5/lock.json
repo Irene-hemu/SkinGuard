@@ -1,0 +1,13 @@
+{
+  "scope":"pad-gpt-feedback-v1",
+  "role":"policy_validation exploratory, no formal H5 or unseen claims",
+  "bank":"6275966a11373838caa2414298f26b8629c20f601ca67bc29dff87d1ff39caaf",
+  "n":67, "k":13, "b":33, "width":5, "slots":6,
+  "probe":"Fixed central half image versus outer ring, CbCr median contrast and central chroma dispersion. No lesion localization claim. Keep if riskfit group OOF base+probe improves Brier or average precision vs base. Charge 1 for each measurement.",
+  "feedback":"At most one tool per slot per round. Reconsider two observed cases closest to cutoff and fill remaining slots by distance. D independent score, M full numeric embedding, C local chroma if kept. After D disagreement or M, seek photo descriptions matching the measurement. Use local technical relevance flags only, no verified signs. No direct score change.",
+  "arms":["GPT_retrieval","GPT_masked","rule_retrieval","rule_masked"],
+  "comparison":"Same frozen masks, windows and action space. Rule prefers applicable follow-up then nearest boundary and D first. Also report frozen stepwise R1 and C2.",
+  "provider":"api.opentech.top","model":"gpt-6-luna","proxy":"http://127.0.0.1:27898",
+  "request_cap":18,"campaign_cap":110,"start_charged":92,"max_seconds":1800,
+  "recovery":"Up to four pooled additional requests beyond 7+7. Honor persistent pacing, no fallback. Stop incomplete on hard block, bad binding or exhausted attempts. Allow same-provider OpenAI Responses route on explicit route incompatibility."
+}
