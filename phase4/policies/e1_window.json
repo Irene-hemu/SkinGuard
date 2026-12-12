@@ -1,0 +1,12 @@
+{
+  "scope": "phase4-pad-dev-e1-six-v1",
+  "purpose": "Exploratory real numeric LLM E1, policy_validation only. No formal medical claim.",
+  "authorization": "User approved campus deepseek-pro via 127.0.0.1:27898 HTTPS SSE, up to six ephemeral slots, observed scores rounded to two decimals, candidate tools and budget. No source text, image, identifiers, concept labels or outcomes. No additional purchases.",
+  "parent": "d230161b6b053bd0863d46ff77c7b06ef4e584ae9ad2e93967523e242e5ee43f",
+  "n": 67, "k": 13, "b": 33, "width": 6,
+  "candidates": "Six nearest eligible cases to current K boundary, stable rank tie. All unobserved tools. One or both tools per slot allowed, no feedback within window. Short plan terminates. R3 riskfit logistic masks.",
+  "controls": "Matched R3 first tool per case in order, width 6. Also R1 stepwise and fixed C2.",
+  "limits": "One ledger 110 total. E1 max 9 including 3 retries; preserve at least 16 for other arms. Local pacing 1 call per 10s, max 6 RPM and 45000 reserved TPM. Provider capacity unknown. Respect Retry-After, single flight, total 1800s.",
+  "model": "deepseek-pro",
+  "stop": "No fallback, abort incomplete on hard quota, invalid output or exhausted attempts. Score only complete streams and final queues."
+}
