@@ -9,8 +9,12 @@
     "canonical_ledger": ".runtime/phase2_llm.sqlite",
     "charge_baseline": 85,
     "cap": 110,
-    "phase4_requests": 4,
-    "capacity_verified": false
+    "phase4_requests": 7,
+    "capacity_verified": false,
+    "verified_decisions": 1,
+    "charged": 92,
+    "remaining": 18,
+    "reserved_tokens_phase4": 14369
   },
   "compute_initial": {
     "device": "cpu",

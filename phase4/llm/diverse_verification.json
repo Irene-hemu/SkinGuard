@@ -1,0 +1,1 @@
+{"cases_per_window":[3],"charged":3,"feedback_confirmed_plans":1,"ledger":{"charged":92,"remaining":18,"request_cap":110,"token_cap":825000,"tokens_reserved":298760},"logical_checks_confirmed":6,"reserved_tokens":6157,"start_offsets":[900.0285122394562,910.8150849342346,1500.0123875141144],"status":"incomplete","tools":{"D":3,"M":3},"validated_plans":1}

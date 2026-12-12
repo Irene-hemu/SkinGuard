@@ -18,7 +18,7 @@
     "cache_hits": 29,
     "physical_forwards": 4,
     "rag_queries": 33,
-    "rag_seconds": 0.06327751092612743,
+    "rag_seconds": 0.05888739041984081,
     "tool_failures": 0
   },
   "strong_comparator": {

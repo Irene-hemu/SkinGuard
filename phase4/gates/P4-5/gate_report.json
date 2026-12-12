@@ -19,7 +19,11 @@
     "results/group_audit.csv",
     "tool_value/voi_recenter.json",
     "llm/remote_preflight.json",
-    "llm/remote_capacity_pilot.json"
+    "llm/remote_capacity_pilot.json",
+    "results/diverse_transfer.json",
+    "results/window_mechanism.md",
+    "llm/alias_diagnostic.json",
+    "llm/window_sensitivity.json"
   ],
   "scope": "real 1512 previously used development cases and isolated local runs",
   "next": "Authorize and lock paired formal medical arms before any E4 comparison.",
@@ -29,8 +33,12 @@
     "results/cost_and_coverage.csv": "ade8432632fe56d64759c0915fce6e229b46e929243e63bc8abd40153730f427",
     "results/group_audit.csv": "e42d5523d3e385bc86fe22172b4f1bd94d2cebb8b71b1e653c03a55177872535",
     "tool_value/voi_recenter.json": "c744764f50b7cf75e9bb294b5a39751fc65ada437358f4b1b74c601e0674c133",
-    "llm/remote_preflight.json": "509739a159a38d179be8c9e04dfec264574971bf7e76a6653c13db5e59a72ac7",
-    "llm/remote_capacity_pilot.json": "fc77c6b690212bbe287e943ce00d4e7b5839a045f326422ba1b12ffba573cde5"
+    "llm/remote_preflight.json": "96a0dfa56b50e502e63d365422e7aaedbb6d6fc939a48d168b5a11a9104ce4fa",
+    "llm/remote_capacity_pilot.json": "fc77c6b690212bbe287e943ce00d4e7b5839a045f326422ba1b12ffba573cde5",
+    "results/diverse_transfer.json": "cf91faa5273e1062a431ec4fcc3975724d82734b228e407c26be0ca301507cc9",
+    "results/window_mechanism.md": "5c2e9a9d7b69f10e12b73b0a9b08abf381bb49b5e69b3b16cfca7a4df63f29e0",
+    "llm/alias_diagnostic.json": "034f1fd3f1ff72d275e5880d5095718bf8d37e22a66b45efb9358a907321d23a",
+    "llm/window_sensitivity.json": "ce9e14461cbaccef6ad4c4e01836d483b3e19cbbc598f3f7d854fdce1e602827"
   },
   "capacity_pilot_status": "Two real non-LLM controls sealed; mechanism only because 0 true FNs; no remote attempts."
 }

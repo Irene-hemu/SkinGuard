@@ -6,17 +6,19 @@
   ],
   "evidence": [
     "ui_acceptance/browser.json",
-    "policies/strong_web_lock.json"
+    "policies/strong_web_lock.json",
+    "ui_acceptance/browser_window.json"
   ],
-  "scope": "Real local engineering and frozen real R1 browser with exact action/queue parity. Formal remote browser waits on reviews and authorization.",
+  "scope": "PAD browser and R1 parity verified. Shows actual delayed stream interruption and first-window comparison. No formal medical remote arm.",
   "python_regression": {
-    "passed": 121,
+    "passed": 123,
     "subtests": 19,
     "known_deprecation_warnings": 1
   },
   "next": "Record actual human submissions and perform eventual locked remote browser acceptance when enabled.",
   "evidence_sha256": {
     "ui_acceptance/browser.json": "5f6eef87af0f8a3fe1196ff9aa7f896676a85703467214030c2dfaaf543e6bb3",
-    "policies/strong_web_lock.json": "d6b95c0a0c93ffa1efd60dbcde82562b0a7ffd0c3a8ec01c2388e47b362380ff"
+    "policies/strong_web_lock.json": "d6b95c0a0c93ffa1efd60dbcde82562b0a7ffd0c3a8ec01c2388e47b362380ff",
+    "ui_acceptance/browser_window.json": "3ac6e8ccaa89a97ef64c024d2a56724a9b325215d6d2dfd5a5c7d7946355fbd3"
   }
 }

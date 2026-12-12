@@ -7,21 +7,23 @@
     "H5-RAG": "BLOCKED",
     "H5-LLM": "BLOCKED",
     "F": "PASS_DEVELOPMENT_REPORT",
-    "H3": "EXPLORATORY"
+    "H3": "EXPLORATORY",
+    "E1": "INCOMPLETE"
   },
   "resources_spent": {
-    "real_api_requests": 4,
-    "major_strategy_iterations": 3,
-    "heavy_wall_seconds": 393.1985028516501,
-    "new_visual_tool_candidates": 1
+    "real_api_requests": 7,
+    "major_strategy_iterations": 4,
+    "heavy_wall_seconds": 393.6965755484998,
+    "new_visual_tool_candidates": 1,
+    "remote_last_start_seconds": 1500.0124
   },
   "blockers": [
     "independent MONET and RAG human review",
-    "4 campus 429 responses, no validated numeric E1 action; scoped six-slot payload authorized",
+    "6/7 campus HTTP 429. One numeric plan and six checks confirmed. Both remote retry envelopes exhausted.",
     "untouched evaluation data"
   ],
-  "next_action": "Test whether two-decimal candidate collisions can be reduced with a fixed local shortlist. Preserve E1 interruption and all medical review gates.",
-  "git_commit": "fb346c",
+  "next_action": "No further strategy tuning or retry under exhausted locks. Need reviewed concept and tool support plus stable service capacity before newly locked matched E2/E4/E5. Independent evaluation requires untouched data.",
+  "git_commit": "ab13bb9",
   "lock_hash": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
   "best_candidate": {
     "name": "R1_boundary",
@@ -31,8 +33,9 @@
     "logical_forwards": 295,
     "comparison": "ties R2_boundary; fewer dependencies; chosen for next prospective lock"
   },
-  "last_evidence": "llm/e1_live.json",
+  "last_evidence": "llm/diverse_verification.json",
   "nested_lock_hash": "50d7558587532f4fc909bb0e343946dee4aebb2da9f88ebebc3f8919195717d1",
   "local_engineering_lock_hash": "ac6f25af09fd7a73f71100311d23bec691c0f6eb11fe7a56b9224acd401c5efa",
-  "disposition": "DEVELOPMENT_ACTIVE"
+  "disposition": "PARTIAL_BLOCKED",
+  "window_lock_hash": "c9258e47993da3991bec5a845b47bea6b4377a15c2fed2f972b6aea7965450b6"
 }

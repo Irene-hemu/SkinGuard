@@ -1,15 +1,22 @@
 {
-  "attempted_real_requests": 0,
+  "attempted_real_requests": 7,
   "provider": "existing ShanghaiTech GenAI deepseek-pro",
   "local_llm": "disabled by user",
-  "status": "blocked_before_execution",
+  "status": "numeric_partial_stream_limited",
   "canonical_ledger": ".runtime/phase2_llm.sqlite",
   "historical_charge_as_recounted": 85,
   "canonical_cap": 110,
   "verified_provider_capacity": null,
-  "allowance_scope": "PAD single-case deidentified already observed numeric values rounded to two decimals, for development smoke and original H2",
+  "allowance_scope": "Campus deepseek-pro HTTPS SSE through local 27898, PAD development, max 6 ephemeral slots, observed scores rounded to 2 decimals, tools, budget and locally derived applicability flags. No raw text, concept names, images, identifying fields, labels or DDI.",
   "medical_or_multicase_payload_authorized": false,
   "other_endpoint_authorization_for_this_payload": false,
   "retry_protocol_constraint": "Per-run wait bounded by around 30 minutes when a new authorized run exists. Respect Retry-After and the shared ledger. Resume same registered checkpoint after connection loss where allowed. Pure remote has no local fallback.",
-  "older_h2_status": "prior locked run stopped after one decision exhausted its retry allowance; archived"
+  "older_h2_status": "prior locked run stopped after one decision exhausted its retry allowance; archived",
+  "current_charged": 92,
+  "actual_numeric_plans": 1,
+  "rate_limits": 6,
+  "formal_medical_enabled": false,
+  "numeric_six_slot_authorized": true,
+  "local_applicability_flags_authorized": true,
+  "full_medical_payload_authorized": false
 }
