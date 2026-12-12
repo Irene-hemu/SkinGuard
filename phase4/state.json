@@ -10,18 +10,18 @@
     "H3": "EXPLORATORY"
   },
   "resources_spent": {
-    "real_api_requests": 0,
+    "real_api_requests": 4,
     "major_strategy_iterations": 3,
     "heavy_wall_seconds": 393.1985028516501,
     "new_visual_tool_candidates": 1
   },
   "blockers": [
     "independent MONET and RAG human review",
-    "remote E2/E4 payload authorization and service capacity",
+    "4 campus 429 responses, no validated numeric E1 action; scoped six-slot payload authorized",
     "untouched evaluation data"
   ],
-  "next_action": "After actual dual reviews, explicit remote field and provider capacity authorization, resume the locked Phase 4 comparisons. Independent confirmation requires untouched authorized data.",
-  "git_commit": "aa0eaa6",
+  "next_action": "Test whether two-decimal candidate collisions can be reduced with a fixed local shortlist. Preserve E1 interruption and all medical review gates.",
+  "git_commit": "fb346c",
   "lock_hash": "e6390d26efeaec59fdc32977c95d7990b50ba7573d1ef0373533203b0e7dabf3",
   "best_candidate": {
     "name": "R1_boundary",
@@ -31,8 +31,8 @@
     "logical_forwards": 295,
     "comparison": "ties R2_boundary; fewer dependencies; chosen for next prospective lock"
   },
-  "last_evidence": "ui_acceptance/browser.json",
+  "last_evidence": "llm/e1_live.json",
   "nested_lock_hash": "50d7558587532f4fc909bb0e343946dee4aebb2da9f88ebebc3f8919195717d1",
   "local_engineering_lock_hash": "ac6f25af09fd7a73f71100311d23bec691c0f6eb11fe7a56b9224acd401c5efa",
-  "disposition": "PARTIAL_BLOCKED"
+  "disposition": "DEVELOPMENT_ACTIVE"
 }

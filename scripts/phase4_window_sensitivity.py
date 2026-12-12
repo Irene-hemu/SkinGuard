@@ -21,6 +21,29 @@ class RandomControl:
         return {"actions": self.rng.sample(legal, view["count"]), "stop": False, "reason": "random_control"}
 
 
+def equivalent_rows(view):
+    groups = {}
+    for row in view["slots"]:
+        key = (row["base"], row["risk"], row.get("dino"), tuple(row["tools"]))
+        groups.setdefault(key, []).append(row["slot"])
+    return list(groups.values())
+
+
+class WithinTieControl(RandomControl):
+    def __init__(self, seed):
+        super().__init__(seed)
+        self.permutation = Random(f"within-tie-{seed}")
+
+    def decide(self, view, index, binding):
+        plan = super().decide(view, index, binding)
+        lookup = {}
+        for group in equivalent_rows(view):
+            shuffled = self.permutation.sample(group, len(group))
+            lookup.update(zip(group, shuffled))
+        plan["actions"] = [str(lookup[int(a[0])])+a[1] for a in plan["actions"]]
+        return plan
+
+
 def main():
     root, out = Path(".runtime"), Path("phase4")
     spec = out / "policies/window_sensitivity.json"
@@ -53,6 +76,13 @@ def main():
         raise ValueError("Unmatched budgets")
     write_json(private, traces)
     private.chmod(0o600)
+    alias_spec = out / "policies/alias_diagnostic.json"
+    if load_json(alias_spec)["parent_binding"] != binding:
+        raise ValueError("Wrong matched controls")
+    paired = [run(dev, profile, acquire, lock, binding, WithinTieControl(seed)) for seed in seeds]
+    alias_path = root / "phase4/alias_diagnostic.json"
+    write_json(alias_path, paired)
+    alias_path.chmod(0o600)
     truth = {r["id"]: r["y"] for r in load_json(root / "data/truth/policy_validation.json") if r["id"] in dev}
     if truth.keys() != dev.keys():
         raise ValueError("Missing truth")
@@ -71,6 +101,20 @@ def main():
                "remote_calls": 0}
     write_json(out / "llm/window_sensitivity.json", summary)
     print(summary)
+    other = [set(t["queue"]) for t in load_json(alias_path)]
+    gaps = [len(b & fn)-len(a & fn) for a, b in zip(queues, other, strict=True)]
+    groups = [equivalent_rows(w["view"]) for w in baseline["windows"]]
+    audit = {"lock": digest(alias_spec.read_bytes()), "trace": digest(alias_path.read_bytes()),
+             "seeds": len(seeds), "e0_distinct_rows": [len(g) for g in groups],
+             "e0_slots_in_ties": sum(len(v) for g in groups for v in g if len(v)>1),
+             "e0_slots": sum(len(v) for g in groups for v in g),
+             "capture_count_change_histogram": dict(Counter(gaps)),
+             "changed_queue": sum(a != b for a,b in zip(queues, other, strict=True)),
+             "changed_fn_set": sum(a & fn != b & fn for a,b in zip(queues, other, strict=True)),
+             "additional_logical_forwards": sum(t["spent"] for t in paired),
+             "physical_forwards": 0, "remote_calls": 0}
+    write_json(out / "llm/alias_diagnostic.json", audit)
+    print(audit)
 
 
 if __name__ == "__main__":
