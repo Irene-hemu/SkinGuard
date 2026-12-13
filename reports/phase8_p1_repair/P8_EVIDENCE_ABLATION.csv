@@ -1,0 +1,7 @@
+arm,n,changed_vs_matched,cites,input,cards,hold,down,up
+matched,32,0,0,20650,56,24,5,3
+generic,32,19,0,20661,56,9,3,20
+mismatch,32,8,0,20650,56,24,7,1
+masked_start,32,20,0,15005,0,5,15,12
+masked_final,32,20,0,15005,0,5,15,12
+none,32,19,0,14213,0,11,12,9

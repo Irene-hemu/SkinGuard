@@ -1,0 +1,14 @@
+13 passed, 1 warning in 2.53s
+166 passed, 1 warning, 19 subtests passed in 4.90s
+PASS Chrome P8 sealed replay: folds 0/3, summary and invalid rank
+{'traces': 2138, 'actions': 169953, 'primary': 400}
+Deterministic repeat 2138
+G0 1512 64 historical runs and nested roles checked
+G1 614 complete groups with independent AP, Brier, hits and ledger
+G2 deterministic matched states clear, random seed alerts checked in aggregate
+G3 fixed and dynamic point estimates pass, uncertainty retained
+G4 frozen files verified 87
+G3 30/30 navigation and control checks, all chapters local
+G0/G1/G2/G4 four fold seals, 590 D, 587 M, fitted ECDF, inner choices, 8260 receipts and rankings
+G5 independent queue hits, AP/AUROC, curves, strata, 2200 paired draws per comparison
+G6 frozen files 63 verified, zero remote inference

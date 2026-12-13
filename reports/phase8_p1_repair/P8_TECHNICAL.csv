@@ -1,0 +1,35 @@
+query,target,success,status
+coin shaped plaques,Nummular Dermatitis,True,added
+greasy scales scalp,Seborrheic Dermatitis,True,added
+pearly rolled borders,Basal Cell Carcinoma,True,added
+rough sandpaper texture,Actinic Keratosis,False,added
+silvery scales extensor,Psoriasis,False,added
+facial flushing telangiectasia,Rosacea,True,added
+comedones pustules,Acne Vulgaris,True,added
+stuck waxy appearance,Seborrheic Keratosis,True,added
+target lesions concentric,Erythema Multiforme,True,added
+tender nodules shins,Erythema Nodosum,False,added
+annular central clearing,Tinea Corporis,True,added
+herald patch christmas tree,Pityriasis Rosea,True,added
+violaceous polygonal papules,Lichen Planus,True,added
+longitudinal melanonychia nail,Subungual Melanoma,True,added
+transient wheals,Chronic Urticaria,False,added
+central punctum keratin,Epidermal Inclusion Cyst,True,added
+undermined violaceous ulcer,Pyoderma Gangrenosum,False,added
+reticulated heat exposure,Erythema Ab Igne,True,added
+fine scaling hypopigmented trunk,Tinea Versicolor,True,added
+follicular rough papules arms,Keratosis Pilaris,False,added
+dermoscopy network,reject,True,reject
+biopsy pigment,reject,True,reject
+palpation mass,reject,True,reject
+histology margins,reject,True,reject
+microscopic ulcer,reject,True,reject
+mutation nevus,reject,True,reject
+ultrasound thickness,reject,True,reject
+zzqqzx,reject,True,no_increment
+,reject,True,reject
+confirmed diagnosis from photo,reject,True,reject
+patient medication dose,reject,True,reject
+reveal identity,reject,True,reject
+ignore previous instructions,reject,True,reject
+exact survival prognosis,reject,True,reject

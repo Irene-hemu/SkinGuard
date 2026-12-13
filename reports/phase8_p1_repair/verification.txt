@@ -1,0 +1,3 @@
+Receipt integrity {'stop': 17814, 'length': 22}
+Labels isolated, historical failures, four seals, 590 queues, 81 FN, AP/AUROC and 2200 draws per pair verified
+Frozen files 91 old ledger 108, synthetic gateway 2, G3 STOP, no E4

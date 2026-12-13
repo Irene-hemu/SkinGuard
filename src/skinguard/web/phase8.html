@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkinGuard · P1 决策修复</title>
+<style>
+body{max-width:850px;margin:auto;padding:4vw;font:16px/1.6 system-ui;color:#163b41;background:#f4f8f7}
+a,h2{color:#096a60}section{background:white;padding:1.2em;border-radius:15px;margin:1em 0}
+td,th{padding:.4em;text-align:right;border-bottom:1px solid #daebe8}td:first-child,th:first-child{text-align:left}
+table{width:100%}select,input,button{font:inherit;padding:.2em .4em}button{background:#096a60;color:white;border:0}
+</style>
+<a href="/">← SkinGuard 工作台</a>
+<h1>P1 第二轮 · 离线研究回放</h1>
+<p>590 例初筛阴性 · 81 例原始漏诊 · 117 个复核名额。捕获只表示获得人工复核机会。旧开发集反复使用，不能推断临床有效性。</p>
+<section><h2>无检索诊断对照</h2>
+<p>本地 Qwen3.5-9B，I2 单独增加原图。知识主实验因机制探针未通过而停止。共 17,836 次本地生成，含内层、探针和重试。网关自报 gpt-6-luna，仅两次合成探针，7,192 tokens，费用未知。</p>
+<table><thead><tr><th>比较臂</th><th>捕获</th><th>边界平局名额</th><th>AP</th></tr></thead><tbody></tbody></table></section>
+<section><h2>混合队列 · 本机回放</h2>
+<label>折 <select id="fold"><option>0<option>1<option>2<option>3</select></label>
+<label>名次 <input id="rank" type="number" min="1" max="29" value="1"></label>
+<button>查看</button><p id="trace"></p></section>
+<script>
+const $=s=>document.querySelector(s);
+const labels={S04:'冻结 M 参照',S_nonLLM:'历史独立非 LLM',A4:'历史 7B 自主检索',T0:'旧提示',T1:'新提示 · 无图',I2:'新提示 · 加图',named:'混合修正',anon:'匿名修正','B-rule':'同幅规则'};
+fetch('/api/phase8').then(r=>r.json()).then(rows=>{for(const r of rows) if(labels[r.arm]){
+const tr=$('tbody').insertRow();for(const x of [labels[r.arm],r.hits+'/81',r.ties,Number(r.ap).toFixed(3)])tr.insertCell().textContent=x;}});
+async function show(){
+const fold=$('#fold').value,rank=$('#rank').value;
+$('#rank').max=[29,30,32,26][fold];
+const r=await fetch('/api/phase8/'+fold+'/'+rank);
+if(!r.ok){$('#trace').textContent='名次越界或缺少本机私有回执';return;}
+const x=await r.json();
+$('#trace').textContent=(x.architecture==='B'?'全量修正':'边界窗口')+' · '+(x.retained?'原队列保留':'新进入队列')+' · '+(x.used?'动作 '+x.action.move+'，支持字段 '+x.action.support+'，反证字段 '+x.action.counter:'窗口外，保留原顺序');}
+$('button').onclick=show;$('#fold').onchange=show;show();
+</script></html>
