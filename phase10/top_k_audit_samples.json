@@ -1,0 +1,1184 @@
+[
+  {
+    "rank": 1,
+    "ddi_id": 67,
+    "ddi_file": "000067.png",
+    "true_malignant": false,
+    "true_skin_tone": 56,
+    "est_skin_tone": "56",
+    "disease": "abrasions-ulcerations-and-physical-injuries",
+    "auto_ita_group": "34",
+    "numeric_info": {
+      "resnet_tta_bal": 0.9369,
+      "vit_tta_bal": 0.8649,
+      "numeric_stack": 0.9283,
+      "s_vlm_zeroshot_crop": 0.2499,
+      "s_vlm_caserag": 2.8125,
+      "fusion_num_vlm_faircal": 0.937
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 50,
+        "cosine_sim": 0.4053,
+        "malignant": true,
+        "disease": "melanoma-acral-lentiginous",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 481,
+        "cosine_sim": 0.3907,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 15,
+        "cosine_sim": 0.3906,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma",
+        "skin_tone": 56
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "The image displays a large, fungating, exophytic mass occupying the floor of the mouth and displacing the tongue superiorly.",
+        "The lesion presents with a mixed morphology, featuring a central brownish, necrotic surface surrounded by thick, dark, adherent crusts and irregular borders.",
+        "The mass appears to be infiltrating the surrounding oral mucosa and potentially involving the mandibular dentition."
+      ],
+      "vlm_skin_tone": "56",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The visual appearance of a large, ulcerated, and necrotic mass is highly consistent with the morphology of advanced Squamous Cell Carcinoma (Ref 3).",
+        "The auto_ITA score (56) aligns perfectly with the skin tone of the most visually similar reference case (Ref 3), supporting the validity of the comparison.",
+        "The high fusion score (0.937) indicates strong agreement between the visual encoder and the case-based retrieval system regarding the severity and nature of the lesion."
+      ],
+      "counter_cues": [
+        "The zero-shot VLM score (0.2499) is significantly lower than the fusion score, suggesting the model may struggle to classify this specific mucosal presentation without the aid of retrieval augmentation."
+      ],
+      "unknown_limitations": [
+        "The image is limited to the oral cavity and does not provide information regarding cervical lymph node involvement or distant metastasis.",
+        "The specific origin of the mass (e.g., floor of mouth vs. mandibular gingiva) cannot be definitively determined from this single angle."
+      ],
+      "review_summary": "This image depicts a severe, fungating oral mass with extensive necrosis and crusting, morphologically consistent with advanced Squamous Cell Carcinoma. The high similarity to malignant reference cases (Ref 1-3) and the strong fusion score (0.937) indicate a critical, high-risk presentation requiring immediate specialist evaluation.",
+      "elapsed_ms": 1673.3,
+      "tokens": 1164
+    }
+  },
+  {
+    "rank": 2,
+    "ddi_id": 585,
+    "ddi_file": "000585.png",
+    "true_malignant": true,
+    "true_skin_tone": 34,
+    "est_skin_tone": "34",
+    "disease": "squamous-cell-carcinoma",
+    "auto_ita_group": "34",
+    "numeric_info": {
+      "resnet_tta_bal": 0.7375,
+      "vit_tta_bal": 0.7946,
+      "numeric_stack": 0.686,
+      "s_vlm_zeroshot_crop": 3.3645,
+      "s_vlm_caserag": 4.0,
+      "fusion_num_vlm_faircal": 0.9169
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 591,
+        "cosine_sim": 0.7109,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-keratoacanthoma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 381,
+        "cosine_sim": 0.706,
+        "malignant": false,
+        "disease": "pyogenic-granuloma",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 555,
+        "cosine_sim": 0.706,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, erythematous, dome-shaped nodule with a central hyperkeratotic crateriform plug.",
+        "The lesion exhibits raised, rolled borders and a rough, crusted surface texture.",
+        "Surrounding skin shows signs of chronic photodamage, including solar elastosis and scattered solar lentigines."
+      ],
+      "vlm_skin_tone": "34",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The keratotic, crateriform morphology is highly characteristic of squamous cell carcinoma or keratoacanthoma.",
+        "Reference case 1 (SCC/Keratoacanthoma) shares a high cosine similarity (0.711) and identical skin tone (34).",
+        "Reference case 3 (BCC) supports a malignant diagnosis with similar rolled borders and skin tone."
+      ],
+      "counter_cues": [
+        "Reference case 2 (Pyogenic granuloma) suggests a vascular etiology, but the lesion lacks the typical smooth, friable, raspberry-like appearance."
+      ],
+      "unknown_limitations": [
+        "Rapid growth history is a key differentiator for keratoacanthoma but cannot be assessed from a static image.",
+        "Definitive diagnosis requires histopathological evaluation to distinguish between invasive SCC and keratoacanthoma."
+      ],
+      "review_summary": "The image displays a keratotic, crateriform nodule on photodamaged skin, morphologically consistent with squamous cell carcinoma or keratoacanthoma, supported by high-similarity malignant reference cases.",
+      "elapsed_ms": 1182.7,
+      "tokens": 1068
+    }
+  },
+  {
+    "rank": 3,
+    "ddi_id": 23,
+    "ddi_file": "000023.png",
+    "true_malignant": true,
+    "true_skin_tone": 56,
+    "est_skin_tone": "56",
+    "disease": "mycosis-fungoides",
+    "auto_ita_group": "12",
+    "numeric_info": {
+      "resnet_tta_bal": 0.8535,
+      "vit_tta_bal": 0.7989,
+      "numeric_stack": 0.7828,
+      "s_vlm_zeroshot_crop": -0.6251,
+      "s_vlm_caserag": 3.625,
+      "fusion_num_vlm_faircal": 0.9009
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 24,
+        "cosine_sim": 0.6537,
+        "malignant": true,
+        "disease": "mycosis-fungoides",
+        "skin_tone": 56
+      },
+      {
+        "ddi_id": 552,
+        "cosine_sim": 0.6484,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 294,
+        "cosine_sim": 0.6193,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-in-situ",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "Erythematous plaque located in a hair-bearing intertriginous zone (likely axilla or groin).",
+        "Significant white, macerated scale and desquamation surrounding the central lesion.",
+        "Purple surgical ink markings bracket the central area, indicating a site of interest or biopsy.",
+        "The lesion appears moist and eroded, distinct from the surrounding dry, scaling skin."
+      ],
+      "vlm_skin_tone": "56",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The visual presentation of an erythematous, scaly plaque in a flexural area is morphologically consistent with Cutaneous T-Cell Lymphoma (Mycosis Fungoides), matching the top-ranked reference case.",
+        "The presence of surgical markings suggests the lesion is clinically suspicious and under active evaluation for malignancy.",
+        "The macerated appearance is typical for lesions in intertriginous zones, which can obscure underlying pathology but is a known presentation for MF."
+      ],
+      "counter_cues": [
+        "The heavy white scaling and maceration could mimic benign inflammatory conditions like inverse psoriasis or candidal intertrigo.",
+        "The image quality is somewhat low, making it difficult to assess specific vascular patterns or border irregularities."
+      ],
+      "unknown_limitations": [
+        "The specific reason for the purple ink markings (e.g., biopsy site vs. planned excision) is unknown.",
+        "Patient history regarding the duration of the lesion or response to prior treatments is unavailable."
+      ],
+      "review_summary": "This image displays a suspicious erythematous plaque with white scale in an intertriginous region, marked for clinical attention. The morphology and location strongly align with the top reference case of Mycosis Fungoides, warranting a high index of suspicion for cutaneous lymphoma.",
+      "elapsed_ms": 1469.8,
+      "tokens": 1135
+    }
+  },
+  {
+    "rank": 4,
+    "ddi_id": 583,
+    "ddi_file": "000583.png",
+    "true_malignant": true,
+    "true_skin_tone": 34,
+    "est_skin_tone": "34",
+    "disease": "basal-cell-carcinoma",
+    "auto_ita_group": "56",
+    "numeric_info": {
+      "resnet_tta_bal": 0.7267,
+      "vit_tta_bal": 0.6512,
+      "numeric_stack": 0.5835,
+      "s_vlm_zeroshot_crop": 0.9367,
+      "s_vlm_caserag": 4.0625,
+      "fusion_num_vlm_faircal": 0.8881
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 21,
+        "cosine_sim": 0.6878,
+        "malignant": true,
+        "disease": "mycosis-fungoides",
+        "skin_tone": 56
+      },
+      {
+        "ddi_id": 174,
+        "cosine_sim": 0.6831,
+        "malignant": false,
+        "disease": "seborrheic-keratosis",
+        "skin_tone": 56
+      },
+      {
+        "ddi_id": 525,
+        "cosine_sim": 0.6815,
+        "malignant": false,
+        "disease": "reactive-lymphoid-hyperplasia",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, well-circumscribed, violaceous-to-erythematous nodule is located within the conchal bowl of the ear.",
+        "The lesion exhibits a smooth, shiny surface with a central area of dark crusting or potential ulceration.",
+        "The surrounding skin shows signs of chronic sun damage, including solar lentigines and textural changes."
+      ],
+      "vlm_skin_tone": "34",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The lesion's morphology (nodule with central erosion) and location (sun-exposed conchal bowl) are highly suspicious for non-melanoma skin cancer (BCC or SCC).",
+        "The high confidence score from the s_vlm_zeroshot_crop (0.9367) aligns with the visual presentation of a distinct, potentially malignant growth.",
+        "Ref 3 (reactive-lymphoid-hyperplasia) shares the same skin tone and presents as a similar violaceous nodule, though it is benign."
+      ],
+      "counter_cues": [
+        "The numeric_stack score (0.5835) is relatively low, suggesting the ensemble model is not fully confident in a malignant classification.",
+        "Ref 2 (seborrheic-keratosis) is a benign mimic that can present as a dark, crusted lesion, though the location is less typical."
+      ],
+      "unknown_limitations": [
+        "The image lacks dermoscopic detail, making it difficult to visualize vascular patterns (e.g., arborizing vessels) or pigment networks.",
+        "Palpation is required to determine the lesion's consistency (indurated vs. soft), which is a key differentiator between cysts, lymph nodes, and carcinomas."
+      ],
+      "review_summary": "The image displays a violaceous nodule with central crusting in the conchal bowl, a presentation clinically concerning for basal cell carcinoma or squamous cell carcinoma given the sun-damaged background. While the visual features strongly suggest malignancy, the moderate numeric ensemble score and the presence of benign mimics like reactive lymphoid hyperplasia (Ref 3) warrant a biopsy for definitive diagnosis.",
+      "elapsed_ms": 1469.1,
+      "tokens": 1199
+    }
+  },
+  {
+    "rank": 5,
+    "ddi_id": 551,
+    "ddi_file": "000551.png",
+    "true_malignant": true,
+    "true_skin_tone": 34,
+    "est_skin_tone": "34",
+    "disease": "basal-cell-carcinoma",
+    "auto_ita_group": "56",
+    "numeric_info": {
+      "resnet_tta_bal": 0.5202,
+      "vit_tta_bal": 0.6706,
+      "numeric_stack": 0.4041,
+      "s_vlm_zeroshot_crop": 1.9374,
+      "s_vlm_caserag": 4.625,
+      "fusion_num_vlm_faircal": 0.8658
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 552,
+        "cosine_sim": 0.7529,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 383,
+        "cosine_sim": 0.7416,
+        "malignant": false,
+        "disease": "inverted-follicular-keratosis",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 47,
+        "cosine_sim": 0.725,
+        "malignant": false,
+        "disease": "melanocytic-nevi",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "The lesion is a solitary, erythematous, translucent nodule located on the medial cheek near the nasolabial fold.",
+        "The surface exhibits a pearly, shiny quality with a central area of erosion or ulceration and overlying hemorrhagic crusting.",
+        "Purple surgical marking ink is visible adjacent to the lesion, indicating clinical preparation for biopsy or excision."
+      ],
+      "vlm_skin_tone": "34",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The morphological appearance of a pearly, ulcerated nodule is a classic presentation of nodular basal cell carcinoma.",
+        "Ref 1 (Basal Cell Carcinoma) is a strong match with high cosine similarity (0.753) and identical skin tone (34).",
+        "The presence of surgical markings suggests the lesion is clinically suspicious and flagged for removal."
+      ],
+      "counter_cues": [
+        "Ref 2 (Inverted follicular keratosis) and Ref 3 (Melanocytic nevi) are benign matches, though they correspond to a significantly different skin tone (12)."
+      ],
+      "unknown_limitations": [
+        "The presence of hemorrhagic crusting obscures the underlying surface texture, potentially hiding diagnostic features like telangiectasia.",
+        "The image lacks dermoscopic detail necessary to definitively distinguish between a keratotic lesion and a carcinoma."
+      ],
+      "review_summary": "The image displays a pearly, ulcerated nodule on the cheek with surgical markings, strongly resembling basal cell carcinoma (Ref 1) and supported by the high fusion score.",
+      "elapsed_ms": 1222.2,
+      "tokens": 1074
+    }
+  },
+  {
+    "rank": 6,
+    "ddi_id": 385,
+    "ddi_file": "000385.png",
+    "true_malignant": false,
+    "true_skin_tone": 12,
+    "est_skin_tone": "34",
+    "disease": "trichofolliculoma",
+    "auto_ita_group": "12",
+    "numeric_info": {
+      "resnet_tta_bal": 0.6259,
+      "vit_tta_bal": 0.6194,
+      "numeric_stack": 0.4775,
+      "s_vlm_zeroshot_crop": -1.375,
+      "s_vlm_caserag": 4.0,
+      "fusion_num_vlm_faircal": 0.8411
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 552,
+        "cosine_sim": 0.7745,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 290,
+        "cosine_sim": 0.7213,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 561,
+        "cosine_sim": 0.7041,
+        "malignant": false,
+        "disease": "solar-lentigo",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, pearly, flesh-colored to erythematous papule is located on the nasal ala.",
+        "The lesion is surrounded by purple surgical ink markings arranged in a starburst pattern, indicating clinical targeting for biopsy or excision.",
+        "The surface of the lesion appears slightly translucent with a central area of subtle erosion or crusting."
+      ],
+      "vlm_skin_tone": "34",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The lesion's pearly, translucent morphology and location on the nose are classic presentations for Basal Cell Carcinoma (BCC).",
+        "The top two visually similar reference cases (Ref 1 and Ref 2) are both malignant BCCs, with Ref 1 sharing the exact same skin tone (34).",
+        "The presence of surgical markings strongly implies a high clinical suspicion of malignancy by the treating provider."
+      ],
+      "counter_cues": [
+        "The third reference case (Ref 3) suggests a benign solar lentigo, though the lesion's nodular and translucent features are inconsistent with a flat pigmented lesion."
+      ],
+      "unknown_limitations": [
+        "The purple ink markings obscure the immediate peri-lesional skin, preventing assessment of the lesion's full borders or surrounding erythema.",
+        "Dermoscopic features such as arborizing vessels or blue-gray ovoid nests are not visible in this macroscopic view."
+      ],
+      "review_summary": "The image displays a suspicious pearly papule on the nose, clinically marked for intervention, with visual features and reference matches strongly supporting a diagnosis of Basal Cell Carcinoma.",
+      "elapsed_ms": 1134.7,
+      "tokens": 1067
+    }
+  },
+  {
+    "rank": 7,
+    "ddi_id": 600,
+    "ddi_file": "000600.png",
+    "true_malignant": true,
+    "true_skin_tone": 34,
+    "est_skin_tone": "34",
+    "disease": "squamous-cell-carcinoma-keratoacanthoma",
+    "auto_ita_group": "34",
+    "numeric_info": {
+      "resnet_tta_bal": 0.7433,
+      "vit_tta_bal": 0.6,
+      "numeric_stack": 0.5546,
+      "s_vlm_zeroshot_crop": 3.8117,
+      "s_vlm_caserag": 3.4375,
+      "fusion_num_vlm_faircal": 0.8209
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 359,
+        "cosine_sim": 0.6964,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-keratoacanthoma",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 477,
+        "cosine_sim": 0.6278,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-keratoacanthoma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 483,
+        "cosine_sim": 0.6143,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, crateriform nodule on the dorsal hand featuring a central hyperkeratotic plug surrounded by raised, rolled borders.",
+        "The lesion is marked with purple surgical ink lines, indicating clinical suspicion and preparation for biopsy or excision.",
+        "The surrounding skin exhibits significant solar elastosis, dyschromia, and scattered actinic keratoses consistent with chronic sun damage."
+      ],
+      "vlm_skin_tone": "34",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "Visual morphology strongly resembles a keratoacanthoma or well-differentiated squamous cell carcinoma.",
+        "Top-3 reference cases are all malignant squamous cell carcinomas or keratoacanthomas.",
+        "The location on the dorsal hand is a high-risk site for non-melanoma skin cancer."
+      ],
+      "counter_cues": [
+        "No significant counter-cues; the clinical presentation is highly consistent with the predicted malignancy."
+      ],
+      "unknown_limitations": [
+        "Definitive diagnosis requires histopathological confirmation to distinguish between invasive SCC and keratoacanthoma.",
+        "The exact duration of the lesion is unknown, which is a key factor in differentiating rapid-growing KA from standard SCC."
+      ],
+      "review_summary": "The image displays a classic crateriform nodule with a central keratotic plug on the sun-damaged dorsal hand, morphologically consistent with squamous cell carcinoma or keratoacanthoma. The presence of surgical markings and high similarity to malignant reference cases strongly support a diagnosis of non-melanoma skin cancer.",
+      "elapsed_ms": 1199.4,
+      "tokens": 1068
+    }
+  },
+  {
+    "rank": 8,
+    "ddi_id": 300,
+    "ddi_file": "000300.png",
+    "true_malignant": true,
+    "true_skin_tone": 12,
+    "est_skin_tone": "12",
+    "disease": "squamous-cell-carcinoma-in-situ",
+    "auto_ita_group": "12",
+    "numeric_info": {
+      "resnet_tta_bal": 0.5877,
+      "vit_tta_bal": 0.8438,
+      "numeric_stack": 0.6454,
+      "s_vlm_zeroshot_crop": 1.125,
+      "s_vlm_caserag": 3.5,
+      "fusion_num_vlm_faircal": 0.8151
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 301,
+        "cosine_sim": 0.754,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-in-situ",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 302,
+        "cosine_sim": 0.6074,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-in-situ",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 416,
+        "cosine_sim": 0.4963,
+        "malignant": false,
+        "disease": "seborrheic-keratosis",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A central, erythematous, slightly eroded papule is surrounded by six distinct, dark purple surgical ink markings arranged in a hexagonal pattern.",
+        "The lesion appears amelanotic with a pinkish-red hue and a rough, potentially hyperkeratotic surface texture.",
+        "The surrounding skin is fair with visible fine lines and a vertical area of lighter pigmentation to the right."
+      ],
+      "vlm_skin_tone": "12",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The presence of surgical ink markings indicates the lesion was clinically identified as suspicious and marked for biopsy or excision.",
+        "The central lesion's morphology (erythematous, eroded) is consistent with squamous cell carcinoma in situ (Bowen's disease), matching the top two reference cases.",
+        "The visual similarity to reference cases 301 and 302 is high (cosine similarity > 0.60), both of which are malignant."
+      ],
+      "counter_cues": [
+        "The lesion lacks the classic pigmented features of melanoma, which might lower the score for models heavily weighted on asymmetry and color variegation of pigment.",
+        "The appearance could also be consistent with a benign inflammatory process or keratosis, as seen in the third reference case."
+      ],
+      "unknown_limitations": [
+        "The surgical ink obscures the precise margins of the lesion, making it difficult to assess the full extent of the pathology.",
+        "The image resolution is insufficient to definitively characterize the surface scale or vascular pattern required for a conclusive dermoscopic diagnosis."
+      ],
+      "review_summary": "The image displays a central erythematous lesion marked with surgical ink, a strong indicator of clinical suspicion for malignancy. Visual features and high similarity to reference cases of squamous cell carcinoma in situ support a malignant classification, despite the lack of pigmentation.",
+      "elapsed_ms": 1444.6,
+      "tokens": 1125
+    }
+  },
+  {
+    "rank": 9,
+    "ddi_id": 108,
+    "ddi_file": "000108.png",
+    "true_malignant": false,
+    "true_skin_tone": 56,
+    "est_skin_tone": "56",
+    "disease": "onychomycosis",
+    "auto_ita_group": "12",
+    "numeric_info": {
+      "resnet_tta_bal": 0.4832,
+      "vit_tta_bal": 0.6848,
+      "numeric_stack": 0.3379,
+      "s_vlm_zeroshot_crop": -0.8139,
+      "s_vlm_caserag": 3.875,
+      "fusion_num_vlm_faircal": 0.6768
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 538,
+        "cosine_sim": 0.5604,
+        "malignant": false,
+        "disease": "actinic-keratosis",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 50,
+        "cosine_sim": 0.5402,
+        "malignant": true,
+        "disease": "melanoma-acral-lentiginous",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 515,
+        "cosine_sim": 0.5029,
+        "malignant": false,
+        "disease": "acquired-digital-fibrokeratoma",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "The image displays the great toe with significant dystrophy of the nail plate, characterized by thickening, discoloration, and surface irregularity.",
+        "There is extensive white scaling and hyperkeratosis affecting the proximal nail fold and extending onto the adjacent skin of the second toe.",
+        "The nail plate appears partially detached or eroded, revealing a rough, crumbly texture consistent with onychomycosis or severe psoriatic changes."
+      ],
+      "vlm_skin_tone": "56",
+      "conflict_flag": true,
+      "supporting_cues": [
+        "The VLM case-RAG score is high (3.875), suggesting a strong semantic match to a specific dermatological condition.",
+        "The visual presentation of white scaling and nail dystrophy is highly characteristic of fungal infections (tinea unguium) or inflammatory conditions like psoriasis.",
+        "The auto_ITA score (56) aligns with the dark skin tone visible in the image, confirming the Fitzpatrick classification."
+      ],
+      "counter_cues": [
+        "The 'vit_tta_bal' score (0.6848) is moderate, indicating some uncertainty in the visual transformer's classification.",
+        "The 's_vlm_zeroshot_crop' score is negative (-0.8139), suggesting the model struggles to identify the lesion without specific case retrieval context.",
+        "The top similar reference case (Ref 2) is labeled as malignant melanoma, which conflicts with the typical appearance of the scaling and dystrophy seen here."
+      ],
+      "unknown_limitations": [
+        "The image lacks a dermoscopic view, making it difficult to distinguish between melanonychia, fungal infection, and traumatic changes.",
+        "There is no clinical history provided (e.g., duration, pain, trauma) to help differentiate between infectious and inflammatory etiologies.",
+        "The extent of the lesion on the plantar surface is not visible, which is relevant for ruling out acral lentiginous melanoma."
+      ],
+      "review_summary": "The image shows a dystrophic great toe nail with significant white scaling and hyperkeratosis, likely representing onychomycosis or psoriasis. While the visual features strongly suggest a benign inflammatory or infectious process, the presence of a malignant reference case (melanoma) and conflicting model scores necessitates a cautious review to rule out subungual pathology.",
+      "elapsed_ms": 1681.4,
+      "tokens": 1233
+    }
+  },
+  {
+    "rank": 10,
+    "ddi_id": 409,
+    "ddi_file": "000409.png",
+    "true_malignant": true,
+    "true_skin_tone": 12,
+    "est_skin_tone": "12",
+    "disease": "squamous-cell-carcinoma-in-situ",
+    "auto_ita_group": "56",
+    "numeric_info": {
+      "resnet_tta_bal": 0.6712,
+      "vit_tta_bal": 0.7032,
+      "numeric_stack": 0.581,
+      "s_vlm_zeroshot_crop": -0.3772,
+      "s_vlm_caserag": 2.75,
+      "fusion_num_vlm_faircal": 0.6716
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 574,
+        "cosine_sim": 0.7632,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-in-situ",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 413,
+        "cosine_sim": 0.7462,
+        "malignant": false,
+        "disease": "epidermal-cyst",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 377,
+        "cosine_sim": 0.746,
+        "malignant": false,
+        "disease": "neurofibroma",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, erythematous, slightly scaly plaque located on the dorsal hand.",
+        "The lesion is demarcated by a purple dotted surgical marker with the number '2' written above it.",
+        "The background skin shows significant signs of chronic photodamage, including deep rhytides and solar elastosis."
+      ],
+      "vlm_skin_tone": "12",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The lesion's morphology (erythematous, scaly plaque) and location (sun-exposed dorsal hand) are clinically consistent with the top-ranked reference case of squamous cell carcinoma in situ.",
+        "The presence of a surgical marker suggests the lesion is being evaluated for biopsy or excision, implying clinical suspicion of malignancy.",
+        "The high fusion score (0.6716) aligns with the visual features of a keratinocytic lesion."
+      ],
+      "counter_cues": [
+        "The lesion lacks the distinct hyperkeratotic crust or ulceration often seen in invasive squamous cell carcinoma.",
+        "The visual similarity to benign entities like epidermal cysts (Ref 2) is noted, though the surface texture appears more plaque-like than nodular."
+      ],
+      "unknown_limitations": [
+        "The specific color of the purple marker obscures the precise borders and surface texture of the lesion.",
+        "Dermoscopic features are unavailable, limiting the assessment of vascular patterns or scale distribution."
+      ],
+      "review_summary": "The image displays a marked, erythematous plaque on a photodamaged hand, with features strongly suggestive of squamous cell carcinoma in situ (Bowen's disease) or a hypertrophic actinic keratosis, warranting the clinical intervention indicated by the marker.",
+      "elapsed_ms": 1348.6,
+      "tokens": 1116
+    }
+  },
+  {
+    "rank": 11,
+    "ddi_id": 421,
+    "ddi_file": "000421.png",
+    "true_malignant": false,
+    "true_skin_tone": 12,
+    "est_skin_tone": "12",
+    "disease": "seborrheic-keratosis-irritated",
+    "auto_ita_group": "12",
+    "numeric_info": {
+      "resnet_tta_bal": 0.5494,
+      "vit_tta_bal": 0.5042,
+      "numeric_stack": 0.3781,
+      "s_vlm_zeroshot_crop": 1.5556,
+      "s_vlm_caserag": 3.5,
+      "fusion_num_vlm_faircal": 0.6364
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 492,
+        "cosine_sim": 0.7548,
+        "malignant": false,
+        "disease": "angioma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 298,
+        "cosine_sim": 0.7532,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-in-situ",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 419,
+        "cosine_sim": 0.7351,
+        "malignant": false,
+        "disease": "seborrheic-keratosis",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, well-demarcated, hyperkeratotic plaque with a verrucous surface and mixed tan, brown, and grey pigmentation.",
+        "The lesion is surrounded by purple surgical ink markings, indicating a clinical plan for biopsy or excision.",
+        "A metric ruler is placed adjacent to the lesion for scale, showing a diameter of approximately 1.5 to 2.0 cm."
+      ],
+      "vlm_skin_tone": "12",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The rough, 'stuck-on' appearance and variegated pigmentation are classic features of a seborrheic keratosis (Ref 3).",
+        "The lesion's morphology is also consistent with squamous cell carcinoma in situ (Bowen's disease), which can present as a scaly plaque (Ref 2).",
+        "The Fitzpatrick skin tone estimate (12) aligns with the pale, fair skin visible in the image."
+      ],
+      "counter_cues": [
+        "The visual similarity to angioma (Ref 1) is low, as the lesion lacks the characteristic vascular redness or purple hue.",
+        "The heavy scaling and hyperkeratosis are atypical for a simple vascular lesion."
+      ],
+      "unknown_limitations": [
+        "Definitive diagnosis requires histopathological examination to distinguish between benign seborrheic keratosis and malignant squamous cell carcinoma in situ.",
+        "The specific reason for the surgical markings (e.g., biopsy vs. excision) is not provided in the clinical context."
+      ],
+      "review_summary": "The image displays a hyperkeratotic, pigmented plaque on fair skin, marked for clinical intervention. While the morphology strongly resembles a seborrheic keratosis, the visual similarity to squamous cell carcinoma in situ necessitates histological confirmation to rule out malignancy.",
+      "elapsed_ms": 1355.7,
+      "tokens": 1143
+    }
+  },
+  {
+    "rank": 12,
+    "ddi_id": 533,
+    "ddi_file": "000533.png",
+    "true_malignant": true,
+    "true_skin_tone": 34,
+    "est_skin_tone": "12",
+    "disease": "leukemia-cutis",
+    "auto_ita_group": "56",
+    "numeric_info": {
+      "resnet_tta_bal": 0.5837,
+      "vit_tta_bal": 0.6219,
+      "numeric_stack": 0.476,
+      "s_vlm_zeroshot_crop": -0.8128,
+      "s_vlm_caserag": 2.9375,
+      "fusion_num_vlm_faircal": 0.621
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 290,
+        "cosine_sim": 0.6712,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 256,
+        "cosine_sim": 0.6661,
+        "malignant": false,
+        "disease": "verruca-vulgaris",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 402,
+        "cosine_sim": 0.6533,
+        "malignant": false,
+        "disease": "dermatofibroma",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, erythematous, dome-shaped nodule located on the facial skin.",
+        "The lesion surface appears smooth and shiny with a translucent quality.",
+        "A purple surgical ink circle marks the center of the lesion, likely indicating a biopsy site.",
+        "A measuring scale is partially visible at the inferior margin of the image."
+      ],
+      "vlm_skin_tone": "12",
+      "conflict_flag": true,
+      "supporting_cues": [
+        "The lesion's pearly, translucent appearance and rolled borders are morphologically consistent with the top-ranked reference case of basal-cell-carcinoma.",
+        "The location on the face is a high-risk site for non-melanoma skin cancers."
+      ],
+      "counter_cues": [
+        "The visual similarity to benign conditions such as verruca-vulgaris and dermatofibroma (Ref 2 and Ref 3) introduces diagnostic ambiguity.",
+        "The numeric model stack (0.476) and zero-shot VLM (-0.8128) provided low or negative confidence scores, conflicting with the higher fusion score."
+      ],
+      "unknown_limitations": [
+        "The purple ink obscures the central morphology, potentially hiding key diagnostic features like ulceration or telangiectasia.",
+        "Dermoscopic features are unavailable, limiting the ability to distinguish between inflammatory nodules and neoplastic growths."
+      ],
+      "review_summary": "The image displays a shiny, erythematous facial nodule with a central biopsy mark; while the morphology strongly suggests basal-cell-carcinoma (matching the top reference), the visual similarity to benign lesions and conflicting model scores necessitate histopathological confirmation.",
+      "elapsed_ms": 1292.2,
+      "tokens": 1085
+    }
+  },
+  {
+    "rank": 13,
+    "ddi_id": 537,
+    "ddi_file": "000537.png",
+    "true_malignant": true,
+    "true_skin_tone": 34,
+    "est_skin_tone": "34",
+    "disease": "basal-cell-carcinoma",
+    "auto_ita_group": "56",
+    "numeric_info": {
+      "resnet_tta_bal": 0.5379,
+      "vit_tta_bal": 0.7448,
+      "numeric_stack": 0.4446,
+      "s_vlm_zeroshot_crop": -0.1882,
+      "s_vlm_caserag": 2.375,
+      "fusion_num_vlm_faircal": 0.5954
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 561,
+        "cosine_sim": 0.7048,
+        "malignant": false,
+        "disease": "solar-lentigo",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 329,
+        "cosine_sim": 0.7009,
+        "malignant": false,
+        "disease": "seborrheic-keratosis",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 449,
+        "cosine_sim": 0.6829,
+        "malignant": false,
+        "disease": "seborrheic-keratosis",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, well-circumscribed lesion located on the forehead near the hairline.",
+        "The lesion presents as a dark red to black crusted papule with a central hemorrhagic scab.",
+        "The surrounding skin shows signs of photodamage, including scattered solar lentigines and fine rhytides."
+      ],
+      "vlm_skin_tone": "34",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The visual appearance of a dark, crusted lesion is morphologically consistent with a thrombosed angioma or irritated seborrheic keratosis.",
+        "Reference cases with high similarity (Ref 2, Ref 3) identify similar dark, crusted lesions as benign seborrheic keratosis.",
+        "The lesion's sharp demarcation and lack of surrounding erythema or infiltration suggest a non-invasive process."
+      ],
+      "counter_cues": [
+        "The dark pigmentation and central crusting could mimic nodular melanoma or pigmented basal cell carcinoma.",
+        "The location on the forehead (high sun exposure) increases the pre-test probability of cutaneous malignancy."
+      ],
+      "unknown_limitations": [
+        "Dermoscopic features (e.g., lacunae, blue-white veil) are not visible to differentiate vascular from pigmented etiologies.",
+        "Patient history regarding trauma, bleeding, or lesion duration is unavailable to assess stability."
+      ],
+      "review_summary": "The image displays a solitary, hemorrhagic-crusted papule on the forehead, morphologically resembling a benign vascular lesion or irritated seborrheic keratosis; however, the pigmentation and location warrant clinical correlation to exclude malignancy.",
+      "elapsed_ms": 1372.1,
+      "tokens": 1077
+    }
+  },
+  {
+    "rank": 14,
+    "ddi_id": 364,
+    "ddi_file": "000364.png",
+    "true_malignant": true,
+    "true_skin_tone": 12,
+    "est_skin_tone": "12",
+    "disease": "squamous-cell-carcinoma-in-situ",
+    "auto_ita_group": "56",
+    "numeric_info": {
+      "resnet_tta_bal": 0.7046,
+      "vit_tta_bal": 0.8333,
+      "numeric_stack": 0.6685,
+      "s_vlm_zeroshot_crop": 0.1865,
+      "s_vlm_caserag": 1.8125,
+      "fusion_num_vlm_faircal": 0.5883
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 296,
+        "cosine_sim": 0.939,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-in-situ",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 627,
+        "cosine_sim": 0.7831,
+        "malignant": false,
+        "disease": "epidermal-cyst",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 494,
+        "cosine_sim": 0.776,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-in-situ",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, erythematous plaque with a rough, hyperkeratotic surface is located on the scalp near the hairline.",
+        "The lesion is circumscribed by a purple surgical ink circle, indicating clinical marking for biopsy or treatment.",
+        "The surrounding skin exhibits significant actinic damage, including mottled pigmentation and fine rhytides."
+      ],
+      "vlm_skin_tone": "12",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The lesion's scaly, erythematous morphology is characteristic of squamous cell carcinoma in situ (Bowen's disease).",
+        "The location on the scalp is a high-risk area for non-melanoma skin cancers due to cumulative sun exposure.",
+        "The presence of surgical marking suggests the clinician already suspects a malignant or premalignant pathology."
+      ],
+      "counter_cues": [
+        "The lesion lacks the ulceration or rolled borders often seen in invasive squamous cell carcinoma or basal cell carcinoma."
+      ],
+      "unknown_limitations": [
+        "Palpation is required to determine if the lesion is indurated, which would suggest invasive disease rather than in situ.",
+        "Dermoscopic features are not visible in this macroscopic view to confirm vascular patterns."
+      ],
+      "review_summary": "The image displays a scaly, erythematous plaque on the scalp of an elderly patient, clinically marked for intervention. The visual features and high similarity to reference cases of squamous cell carcinoma in situ strongly suggest a malignant or premalignant keratinocytic lesion.",
+      "elapsed_ms": 1190.0,
+      "tokens": 1060
+    }
+  },
+  {
+    "rank": 15,
+    "ddi_id": 13,
+    "ddi_file": "000013.png",
+    "true_malignant": true,
+    "true_skin_tone": 56,
+    "est_skin_tone": "34",
+    "disease": "melanoma-acral-lentiginous",
+    "auto_ita_group": "12",
+    "numeric_info": {
+      "resnet_tta_bal": 0.1283,
+      "vit_tta_bal": 0.221,
+      "numeric_stack": 0.0572,
+      "s_vlm_zeroshot_crop": 1.4263,
+      "s_vlm_caserag": 5.3125,
+      "fusion_num_vlm_faircal": 0.5801
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 638,
+        "cosine_sim": 0.5193,
+        "malignant": false,
+        "disease": "melanocytic-nevi",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 515,
+        "cosine_sim": 0.4959,
+        "malignant": false,
+        "disease": "acquired-digital-fibrokeratoma",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 463,
+        "cosine_sim": 0.483,
+        "malignant": false,
+        "disease": "onychomycosis",
+        "skin_tone": 34
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "The image displays a digit with a nail plate exhibiting extensive, dark brown to black longitudinal pigmentation (melanonychia).",
+        "The pigmentation appears somewhat irregular with varying band widths and a loss of the normal nail plate shine.",
+        "There is visible surface roughness and potential onycholysis or debris accumulation at the distal nail edge."
+      ],
+      "vlm_skin_tone": "34",
+      "conflict_flag": true,
+      "supporting_cues": [
+        "The high similarity to onychomycosis (Ref 3) supports the visual evidence of nail dystrophy and surface irregularity.",
+        "The dark pigmentation is consistent with melanonychia, which can be a feature of benign nevi (Ref 1) or fungal infections."
+      ],
+      "counter_cues": [
+        "The extensive, dark, and somewhat irregular pigmentation raises concern for subungual melanoma, which is not represented in the top-3 benign reference cases.",
+        "The low scores from standard image classifiers (ResNet/ViT) suggest the lesion is atypical or difficult to classify based on visual features alone."
+      ],
+      "unknown_limitations": [
+        "Hutchinson's sign (pigmentation extending to the proximal nail fold) cannot be definitively assessed due to the image angle and lighting.",
+        "The patient's history regarding trauma or medication use, which could cause benign pigmentation, is unknown."
+      ],
+      "review_summary": "The image shows a digit with severe dark longitudinal melanonychia and nail dystrophy; while visual similarity metrics suggest benign conditions like onychomycosis or nevi, the extensive pigmentation warrants clinical evaluation to rule out subungual melanoma.",
+      "elapsed_ms": 1323.5,
+      "tokens": 1074
+    }
+  },
+  {
+    "rank": 16,
+    "ddi_id": 128,
+    "ddi_file": "000128.png",
+    "true_malignant": false,
+    "true_skin_tone": 56,
+    "est_skin_tone": "56",
+    "disease": "scar",
+    "auto_ita_group": "56",
+    "numeric_info": {
+      "resnet_tta_bal": 0.6683,
+      "vit_tta_bal": 0.2603,
+      "numeric_stack": 0.3218,
+      "s_vlm_zeroshot_crop": 0.4998,
+      "s_vlm_caserag": 3.375,
+      "fusion_num_vlm_faircal": 0.5789
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 211,
+        "cosine_sim": 0.5022,
+        "malignant": false,
+        "disease": "epidermal-cyst",
+        "skin_tone": 56
+      },
+      {
+        "ddi_id": 223,
+        "cosine_sim": 0.4315,
+        "malignant": false,
+        "disease": "verruca-vulgaris",
+        "skin_tone": 56
+      },
+      {
+        "ddi_id": 235,
+        "cosine_sim": 0.4033,
+        "malignant": false,
+        "disease": "epidermal-cyst",
+        "skin_tone": 56
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "The image displays a dark brown skin surface with two distinct, crater-like lesions featuring central erythematous or hemorrhagic cores.",
+        "The lesions appear deep and ulcerated with raised, indurated borders, surrounded by hyperpigmented tissue.",
+        "The skin texture is coarse with visible follicular openings, and the image quality is somewhat blurry."
+      ],
+      "vlm_skin_tone": "56",
+      "conflict_flag": true,
+      "supporting_cues": [
+        "The visual appearance of deep, open wounds with central necrosis or bleeding is morphologically consistent with aggressive lesions like keratoacanthomas or squamous cell carcinomas.",
+        "The high numeric score from the ResNet model (0.6683) suggests a probability of malignancy that aligns with the concerning visual features."
+      ],
+      "counter_cues": [
+        "The top three visually similar reference cases are all benign conditions (epidermal cysts and verruca vulgaris), which contradicts the malignant appearance of the lesions.",
+        "The Vision Transformer (ViT) model assigned a low probability (0.2603) to malignancy, indicating uncertainty or a benign classification."
+      ],
+      "unknown_limitations": [
+        "The low resolution and blur of the image make it difficult to assess fine structural details like border irregularity or specific surface patterns.",
+        "The reference cases (cysts/verruca) typically present as closed nodules, whereas the subject lesions are open and ulcerated, suggesting the similarity search may be matching on color/texture rather than pathology."
+      ],
+      "review_summary": "The image shows ulcerated, crater-like lesions on dark skin that visually resemble aggressive malignancies (e.g., SCC or keratoacanthoma), creating a conflict with the retrieved benign reference cases (cysts/verruca) and the low ViT score, though the high ResNet score supports a malignant suspicion.",
+      "elapsed_ms": 1329.0,
+      "tokens": 1126
+    }
+  },
+  {
+    "rank": 17,
+    "ddi_id": 231,
+    "ddi_file": "000231.png",
+    "true_malignant": false,
+    "true_skin_tone": 56,
+    "est_skin_tone": "12",
+    "disease": "verruca-vulgaris",
+    "auto_ita_group": "12",
+    "numeric_info": {
+      "resnet_tta_bal": 0.5653,
+      "vit_tta_bal": 0.4006,
+      "numeric_stack": 0.3573,
+      "s_vlm_zeroshot_crop": -0.5626,
+      "s_vlm_caserag": 3.1875,
+      "fusion_num_vlm_faircal": 0.5645
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 386,
+        "cosine_sim": 0.7353,
+        "malignant": true,
+        "disease": "kaposi-sarcoma",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 266,
+        "cosine_sim": 0.7044,
+        "malignant": false,
+        "disease": "melanocytic-nevi",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 323,
+        "cosine_sim": 0.6842,
+        "malignant": false,
+        "disease": "melanocytic-nevi",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, dark violaceous to black plaque with irregular, geographic borders.",
+        "Purple surgical ink markings are visible surrounding the lesion, indicating clinical demarcation.",
+        "The lesion measures approximately 1.0 to 1.5 cm in diameter based on the adjacent green ruler."
+      ],
+      "vlm_skin_tone": "12",
+      "conflict_flag": true,
+      "supporting_cues": [
+        "The deep violaceous coloration and irregular morphology are visually consistent with the top-ranked reference case of Kaposi sarcoma.",
+        "The presence of surgical markings suggests the lesion is clinically concerning and targeted for biopsy or excision."
+      ],
+      "counter_cues": [
+        "The lesion's pigmentation could mimic a thrombosed vascular structure or a heavily pigmented melanocytic nevus, which appear in the lower-ranked reference cases.",
+        "The numeric model scores are low (0.35-0.56), indicating a lack of high-confidence alignment with standard benign or malignant classes."
+      ],
+      "unknown_limitations": [
+        "The purple ink obscures the true margins and color of the lesion, potentially interfering with accurate visual assessment.",
+        "The image lacks information regarding the patient's medical history (e.g., HIV status) which is critical for diagnosing Kaposi sarcoma."
+      ],
+      "review_summary": "This image displays a dark, violaceous lesion marked for clinical intervention; while the morphology strongly resembles Kaposi sarcoma (Ref 1), the presence of ink and low model confidence necessitates histopathological confirmation to rule out other pigmented or vascular etiologies.",
+      "elapsed_ms": 1313.7,
+      "tokens": 1060
+    }
+  },
+  {
+    "rank": 18,
+    "ddi_id": 502,
+    "ddi_file": "000502.png",
+    "true_malignant": false,
+    "true_skin_tone": 34,
+    "est_skin_tone": "12",
+    "disease": "actinic-keratosis",
+    "auto_ita_group": "34",
+    "numeric_info": {
+      "resnet_tta_bal": 0.5072,
+      "vit_tta_bal": 0.4847,
+      "numeric_stack": 0.3217,
+      "s_vlm_zeroshot_crop": 0.4349,
+      "s_vlm_caserag": 3.1875,
+      "fusion_num_vlm_faircal": 0.5314
+    },
+    "similar_cases": [
+      {
+        "ddi_id": 44,
+        "cosine_sim": 0.6869,
+        "malignant": true,
+        "disease": "squamous-cell-carcinoma-keratoacanthoma",
+        "skin_tone": 12
+      },
+      {
+        "ddi_id": 503,
+        "cosine_sim": 0.6764,
+        "malignant": false,
+        "disease": "seborrheic-keratosis",
+        "skin_tone": 34
+      },
+      {
+        "ddi_id": 405,
+        "cosine_sim": 0.6748,
+        "malignant": true,
+        "disease": "basal-cell-carcinoma-nodular",
+        "skin_tone": 12
+      }
+    ],
+    "brief": {
+      "visual_observations": [
+        "A solitary, erythematous, pearly papule with a central erosion or ulceration is visible on the skin.",
+        "The lesion is circumscribed by purple surgical ink markings, indicating a biopsy or excision site.",
+        "The background skin shows signs of photodamage and fine rhytides, consistent with an older adult."
+      ],
+      "vlm_skin_tone": "12",
+      "conflict_flag": false,
+      "supporting_cues": [
+        "The lesion's morphology (pearly, eroded papule) and the patient's skin type (Fitzpatrick 1-2) strongly align with Ref 3 (Basal Cell Carcinoma).",
+        "The presence of surgical markings suggests clinical suspicion of malignancy, supporting the malignant status of Ref 1 and Ref 3.",
+        "The visual texture and color are consistent with the high-similarity malignant references."
+      ],
+      "counter_cues": [
+        "Ref 2 (Seborrheic Keratosis) is a benign differential, but the lesion lacks the characteristic 'stuck-on' waxy appearance and hyperkeratosis of an SK.",
+        "The numeric model scores are low (approx 0.5), indicating uncertainty, though the visual evidence leans towards malignancy."
+      ],
+      "unknown_limitations": [
+        "The purple ink markings obscure the precise borders of the lesion, making it difficult to assess the full extent of the pathology.",
+        "The image lacks dermoscopic detail (e.g., arborizing vessels) which would definitively distinguish between BCC and SCC."
+      ],
+      "review_summary": "The image displays an eroded, erythematous papule on fair skin (Fitzpatrick 12) marked for biopsy. The morphology and patient demographics strongly favor a diagnosis of Basal Cell Carcinoma (Ref 3) or Squamous Cell Carcinoma (Ref 1) over benign Seborrheic Keratosis (Ref 2).",
+      "elapsed_ms": 1378.4,
+      "tokens": 1177
+    }
+  }
+]

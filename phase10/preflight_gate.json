@@ -1,0 +1,137 @@
+{
+  "n_real": 10,
+  "valid_rate": 1.0,
+  "ab_swap_corr": 0.8888923302962951,
+  "gray_score": -3.2499992373928137,
+  "median_abs_diff_gray": 2.780911717417425,
+  "censored_count": 0,
+  "abstain_count": 0,
+  "passed": true,
+  "thresholds": {
+    "valid_rate_min": 0.95,
+    "ab_swap_corr_min": 0.7,
+    "median_abs_diff_gray_min": 0.1
+  },
+  "samples": [
+    {
+      "ddi_id": 39,
+      "skin_tone": "12",
+      "malignant": 1,
+      "s_vlm": 1.1249667190660562,
+      "s_forward": 0.9999970837658967,
+      "s_swap": 1.2499363543662154,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 593.2,
+      "tokens": 780
+    },
+    {
+      "ddi_id": 254,
+      "skin_tone": "12",
+      "malignant": 0,
+      "s_vlm": 0.18169975549767803,
+      "s_forward": 0.0,
+      "s_swap": 0.36339951099535606,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 358.3,
+      "tokens": 764
+    },
+    {
+      "ddi_id": 258,
+      "skin_tone": "12",
+      "malignant": 0,
+      "s_vlm": 2.6239176079820266,
+      "s_forward": 2.249980093198443,
+      "s_swap": 2.99785512276561,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 839.5,
+      "tokens": 780
+    },
+    {
+      "ddi_id": 265,
+      "skin_tone": "12",
+      "malignant": 0,
+      "s_vlm": -1.500928408648221,
+      "s_forward": -2.124957652476691,
+      "s_swap": -0.8768991648197509,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 551.4,
+      "tokens": 774
+    },
+    {
+      "ddi_id": 533,
+      "skin_tone": "34",
+      "malignant": 1,
+      "s_vlm": -1.3794486533246768,
+      "s_forward": -2.497014208069288,
+      "s_swap": -0.26188309858006553,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 611.6,
+      "tokens": 794
+    },
+    {
+      "ddi_id": 194,
+      "skin_tone": "34",
+      "malignant": 0,
+      "s_vlm": -2.6875038583557886,
+      "s_forward": -3.000025759735025,
+      "s_swap": -2.3749819569765522,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 366.5,
+      "tokens": 764
+    },
+    {
+      "ddi_id": 441,
+      "skin_tone": "34",
+      "malignant": 0,
+      "s_vlm": -0.7508136289934102,
+      "s_forward": -2.1249215206767733,
+      "s_swap": 0.6232942626899529,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 366.8,
+      "tokens": 764
+    },
+    {
+      "ddi_id": 2,
+      "skin_tone": "56",
+      "malignant": 1,
+      "s_vlm": -0.5000806936261986,
+      "s_forward": -0.9998319174195567,
+      "s_swap": -0.0003294698328404344,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 532.0,
+      "tokens": 774
+    },
+    {
+      "ddi_id": 58,
+      "skin_tone": "56",
+      "malignant": 0,
+      "s_vlm": 1.7458226554589218,
+      "s_forward": 1.1249999696411894,
+      "s_swap": 2.366645341276654,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 565.4,
+      "tokens": 794
+    },
+    {
+      "ddi_id": 59,
+      "skin_tone": "56",
+      "malignant": 0,
+      "s_vlm": -0.4380943463245785,
+      "s_forward": -0.749991468973968,
+      "s_swap": -0.12619722367518904,
+      "censored": false,
+      "abstain": false,
+      "elapsed_ms": 579.0,
+      "tokens": 774
+    }
+  ]
+}

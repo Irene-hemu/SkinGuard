@@ -1,0 +1,37 @@
+# SkinGuard Phase 10 多模态视觉审计与公平性评测设计规范（Round 2）
+
+## 一、设计背景与核心目标
+
+Phase 7–9 在 PAD-UFES-20 上证实：纯文本离散打分（0–100 或 0–20）会产生严重同分扎堆与排序退化，并因不看原图或位置偏置在主动复核中出现净下降；仅用本地 9B 模型读取连续 `logprobs` 虽缓解同分（Phase 9 `V04` 捕获 46/81），但仍受 BF16 量化与深肤色样本不足（FIT V–VI 仅 10 例）限制。
+
+Phase 10 转向病理活检确认、覆盖 Fitzpatrick I–VI 的 DDI 外部数据集（剔除 5 条重复/冲突记录后共 651 例），在 Round 1 验证了 `Qwen-3.8` 连续对称 `logprobs` 并暴露了零样本 VLM 在深肤色组的判别失效后，Round 2 引入纯训练集堆叠、多模态对比式病例检索（`CaseRAG`）、无泄漏视觉肤色估计与经验贝叶斯 `FairCal` 校准，实现跨肤色更均衡的外部验证。
+
+## 二、Mirror Mode 审查与 Round 2 六项硬护栏
+
+1. **只读数据隔离与分层零泄漏**：`ddi_metadata.csv`（656 行）剔除 `DDI_ID` 为 `291, 292, 293, 297, 546` 后得 651 例干净清单；固定种子 `SEED=42` 分层划分 **90 例盲测集**（`test-90`，`12`/`34`/`56` 各 30 例，恶性 7/9/7）与 **561 例独立训练与检索池**（`train_561`），并从 `train_561` 确定性分层抽取 **45 例校准子集**（`cal-45`，每组 5 恶 10 良）。`test-90` 的标签与真实 `skin_tone` 严禁参与特征筛选、检索、融合拟合与阈值校准。
+2. **多模态安全预处理与白底合成**：`skinguard.vlm_audit.preprocess_image` 执行 EXIF 转正并剥离元数据、RGBA/透明通道合成纯白底转 RGB（消除 DDI 深肤色组 57.5% PNG 带透明通道的通道混杂）、可选相对裁剪（病灶臂 `[0.08, 0.08, 0.92, 0.92]`）、LANCZOS 等比例缩放及 JPEG 编码（查询图 `max_side=512, quality=95`，参考图 `max_side=384, quality=90`）。
+3. **肤色零输入护栏与无泄漏肤色估计**：恶性分类器与融合头绝不输入真值 `skin_tone`、`auto_ITA` 或 `vlm_skin_tone`。Round 2 新增 `VisionSkinToneEstimator`，仅基于 `train_561` 的 `[norm(vit_tta), norm(resnet_tta), ita_deg/50.0]` 训练三分类逻辑回归（5 折 OOF Macro-F1 选 `C`），并配有 `vlm_anchored_skin_tone`（3 张 `train_561` 质心代表图）作为对比消融。
+4. **对称 `top_logprobs` 连续信号与对比式病例检索（CaseRAG）**：`vlm_caserag_logodds_score` 仅从 `train_561` 检索 4 张参考图（`contrastive_2m2b`：相似度最高的 2 恶 + 2 良交替排列，附训练集活检标签、病种与肤色；并强制 `assert query_id not in retrieved_ids`），连同目标图与临床提示送入 `Qwen-3.8` 做 A/B 互换双向 `top_logprobs` 差值，合并 `{"A"," A"}` 与 `{"B"," B"}` 概率，显式审计 `censored` 与 `abstain`。
+5. **纯训练集堆叠、`cal-45` 融合拟合与经验贝叶斯 `FairCal`**：
+   - `fit_vision_head`（`C` 网格下延至 `0.0005`）与 `Numeric_Stack`（4 路 OOF logits）及 `Numeric_Stack_kNN`（`k=4` 余弦核加权留一法）全部仅在 `train_561` 拟合；
+   - 融合权重严格仅在 `cal-45` 上拟合（5 折 OOF `StandardScaler + LogisticRegression` 及正权重标准化混合校验）；
+   - `FairCal` 群体公平校准以 `train_561` OOF 的组内良性 80% 分位数偏移为低方差先验，结合 `cal-45` 收缩后的 VLM 组内偏移得到 `eb_deltas`，测试时仅按预测肤色 `est_skin_tone` 减去对应偏移；
+   - `Selective_VLM_UncertainOrDark` 仅当 `est_skin_tone == "56"` 或 `|p_num - 0.5| <= u_thresh`（阈值取 `train_561` OOF 最不确定 30% 分位）时才触发 `VLM_CaseRAG`。
+6. **Top-K 解释解耦**：`vlm_grounded_brief`（`PROMPT_VER_BRIEF = "grounded_brief_v2"`）仅对 `Fusion_Num_VLM_FairCal` 排出的 Top-18 病例生成结构化 JSON 摘要，绝不改写任何排序分数。
+
+## 三、核心模块与可复现命令
+
+- 核心库：`src/skinguard/vlm_audit.py`
+- 评测脚本：`scripts/phase10_ddi_benchmark.py`
+- 离线单测：`tests/test_vlm_audit.py`
+
+```powershell
+# 1. 运行全量离线单元测试
+$env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" -m pytest tests -q --basetemp=.runtime/pytest_tmp
+
+# 2. 仅运行 train_561 + cal-45 校准诊断（不触及 test-90）
+$env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_ddi_benchmark.py --cal-only --rag-mode contrastive_2m2b
+
+# 3. 锁定参数运行完整 90 例盲测 Benchmark
+$env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_ddi_benchmark.py --rag-mode contrastive_2m2b
+```

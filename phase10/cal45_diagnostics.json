@@ -1,0 +1,81 @@
+{
+  "rag_mode": "contrastive_2m2b",
+  "prompt_ver": "vlm_caserag_v1",
+  "clinical_hint": true,
+  "train561_best_c": {
+    "ResRaw": 0.001,
+    "ViTRaw": 0.002,
+    "ResTTA": 0.001,
+    "ViTTTA": 0.002,
+    "Numeric_Stack": 1.0,
+    "Numeric_Stack_kNN": 0.5,
+    "VisionSkinTone": 0.005
+  },
+  "skin_tone_estimation_cal45": {
+    "VisionSkinToneEstimator": {
+      "accuracy": 0.7556,
+      "macro_f1": 0.7597
+    },
+    "VLM_SkinTone_Anchored": {
+      "accuracy": 0.5778,
+      "macro_f1": 0.5872
+    },
+    "Ensemble_Vision_VLM": {
+      "accuracy": 0.6889,
+      "macro_f1": 0.6891
+    },
+    "recommend_use_vlm_skintone": false
+  },
+  "caserag_ab_swap_corr_cal45": 0.8036,
+  "caserag_censored_rate_cal45": 0.0,
+  "caserag_abstain_rate_cal45": 0.0,
+  "fusion_cal45": {
+    "logreg_best_c": 1.0,
+    "logreg_oof_logloss": 0.4633,
+    "logreg_coef_std": [
+      0.8876,
+      1.074
+    ],
+    "neg_weight_clipped": false,
+    "std_blend_best_w": 0.75,
+    "std_blend_oof_logloss": 0.4656
+  },
+  "auroc_cal45": {
+    "Numeric_Stack": {
+      "overall": 0.7555555555555555,
+      "12": 0.6400000000000001,
+      "34": 0.8200000000000001,
+      "56": 0.8400000000000001
+    },
+    "Numeric_Stack_kNN": {
+      "overall": 0.7533333333333333,
+      "12": 0.64,
+      "34": 0.8,
+      "56": 0.8600000000000001
+    },
+    "VLM_ZeroShot_Crop": {
+      "overall": 0.6466666666666666,
+      "12": 0.8800000000000001,
+      "34": 0.8,
+      "56": 0.3
+    },
+    "VLM_CaseRAG": {
+      "overall": 0.7822222222222223,
+      "12": 0.6200000000000001,
+      "34": 0.98,
+      "56": 0.78
+    },
+    "Fusion_Cal45_LogReg_OOF": {
+      "overall": 0.8222222222222222,
+      "12": 0.66,
+      "34": 0.9600000000000001,
+      "56": 0.78
+    },
+    "Fusion_Cal45_StdBlend_OOF": {
+      "overall": 0.8266666666666667,
+      "12": 0.68,
+      "34": 0.94,
+      "56": 0.8400000000000001
+    }
+  }
+}
