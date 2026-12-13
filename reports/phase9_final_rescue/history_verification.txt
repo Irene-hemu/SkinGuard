@@ -1,0 +1,14 @@
+{'traces': 2138, 'actions': 169953, 'primary': 400}
+Deterministic repeat 2138
+G0 1512 64 historical runs and nested roles checked
+G1 614 complete groups with independent AP, Brier, hits and ledger
+G2 deterministic matched states clear, random seed alerts checked in aggregate
+G3 fixed and dynamic point estimates pass, uncertainty retained
+G4 frozen files verified 87
+G3 30/30 navigation and control checks, all chapters local
+G0/G1/G2/G4 four fold seals, 590 D, 587 M, fitted ECDF, inner choices, 8260 receipts and rankings
+G5 independent queue hits, AP/AUROC, curves, strata, 2200 paired draws per comparison
+G6 frozen files 63 verified, zero remote inference
+Receipt integrity {'stop': 17814, 'length': 22}
+Labels isolated, historical failures, four seals, 590 queues, 81 FN, AP/AUROC and 2200 draws per pair verified
+Frozen files 91 old ledger 108, synthetic gateway 2, G3 STOP, no E4

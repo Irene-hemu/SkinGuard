@@ -1,0 +1,9 @@
+source,sequences,tokens,peak_bytes,forward_seconds,worker_seconds,F,D,M,M_missing,physical,remote_cost
+gpu0,796,263386,22888183296,57.836505651474,73.89000582695007,,,,,,
+gpu1,792,261994,22888183296,57.457643032073975,73.64462113380432,,,,,,
+gpu2,792,265496,22888183296,58.43742251396179,74.95415377616882,,,,,,
+gpu3,792,264934,22888183296,57.94464302062988,74.07772493362427,,,,,,
+F/D/M outer cache,,,,,,1512,590,587,3,0,
+deeper OOF CPU including additional MONET,,,,,89.29081210121512,,,,,151,
+outer V subset of GPUs above,1180,,,,,,,,,590,
+new generation / external / new RAG,0,0,,,,,,,,0,0

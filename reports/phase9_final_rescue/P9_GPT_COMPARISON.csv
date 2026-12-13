@@ -1,0 +1,7 @@
+arm,description,status,hits
+G00,S04,frozen,44
+G01,FD rule,control,43
+G02,20 rule-matched seeds,control mean,42.3
+G03,batch 9B,NOT_EVALUATED,
+G04,gpt-6-luna,GPT_CASE_BLOCKED,
+G05,reversal,BLOCKED,

@@ -1,0 +1,4 @@
+G1 1512 photos, 590 I2 byte matches, 1506 pixel hashes, 3172 raw A/B sequences and 24 controls
+V standalone inner hits vs wrong, repeated FN occurrences [117, 42]
+G2 flipped held labels, 64 deeper splits, 16 inner pools, 4 training-only fits and all queues reproduced
+G3-G5 60 windows, 20 rule randomizations, zero API, 168 historical cards, 40 queues, AP/AUROC, component draws 2200, curves and groups

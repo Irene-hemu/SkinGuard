@@ -1,0 +1,15 @@
+{
+  "T0": "2026-12-13T17:21:26.459039+00:00",
+  "stop_experiments": "2026-12-13T22:51:26.459039+00:00",
+  "deadline": "2026-12-13T23:21:26.459039+00:00",
+  "operator": "Codex",
+  "spec": "8ea116ef6b3dfb27e9e31658822dde7c45b0874868d4c75e2c1761dc846f8f3d",
+  "gpu": 4,
+  "gpu_hours": 24,
+  "sequences": 16000,
+  "generations": 3000,
+  "attempts": 200,
+  "pilot": 60,
+  "approved_spend": 0,
+  "rounds": 3
+}
