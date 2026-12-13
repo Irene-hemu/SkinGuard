@@ -1,0 +1,4 @@
+G3 30/30 navigation and control checks, all chapters local
+G0/G1/G2/G4 four fold seals, 590 D, 587 M, fitted ECDF, inner choices, 8260 receipts and rankings
+G5 independent queue hits, AP/AUROC, curves, strata, 2200 paired draws per comparison
+G6 frozen files 63 verified, zero remote inference

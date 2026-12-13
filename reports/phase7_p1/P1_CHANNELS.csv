@@ -1,0 +1,13 @@
+channel,name,translation,prompt,n,min,mean,max,distinct,top_pct
+0,scale,表面鳞屑,A clinical photograph of a skin lesion with visible surface scale.,587,0.2749238,0.3203322408858603,0.3631921,585,44
+1,crust,表面结痂,A clinical photograph of a skin lesion with visible crust on its surface.,587,0.2479621,0.31967493287904597,0.3653729,585,52
+2,erosion,糜烂样表面,A clinical photograph of a skin lesion with a visible superficial erosion.,587,0.2583348,0.3157082528109029,0.3525221,585,25
+3,ulcer,溃疡样表面,A clinical photograph of a skin lesion with a visible ulcerated surface.,587,0.2288628,0.30077413339011927,0.3490461,585,56
+4,erythema,红斑样颜色,A clinical photograph of a skin lesion with redness compared with adjacent skin.,587,0.2494632,0.31018323134582626,0.3710317,584,93
+5,pigmented,可见色素,A clinical photograph of a skin lesion with visible pigmentation relative to surrounding skin.,587,0.2406212,0.3152137528109029,0.359557,585,75
+6,plaque,斑块样隆起,A clinical photograph of a skin lesion with a visibly raised flat-topped plaque shape.,587,0.2568376,0.3161750076660988,0.3711156,585,31
+7,papule,丘疹样小隆起,A clinical photograph of a skin lesion with a small visible raised papular shape.,587,0.2634478,0.3162229940374787,0.3576844,585,50
+8,fissure,表面裂隙,A clinical photograph of a skin lesion with a visible linear fissure at the surface.,587,0.2391558,0.3052803734241908,0.3666986,585,70
+9,asymmetry,外观不对称,A clinical photograph of a skin lesion with a visibly asymmetric outline.,587,0.2539109,0.3040316943781942,0.3494593,585,27
+10,irregular_border,轮廓不规则,A clinical photograph of a skin lesion with a visibly irregular border.,587,0.2608851,0.3181780129471891,0.3587522,583,9
+11,color_variation,内部颜色不均,A clinical photograph of a skin lesion with visibly varied colors within the lesion.,587,0.2526026,0.30750485928449744,0.3527965,585,55

@@ -75,6 +75,11 @@ def create_app(root=None):
     def mutate(request, payload, callback):
         return ok(store.mutate(request.url.path, request.headers.get("Idempotency-Key"), payload, callback))
 
+    @app.get("/api/phase7_full_evidence_review/{fold}/{rank}")
+    def phase7_review(fold: int, rank: int):
+        from .phase7_full_evidence_review import replay
+        return ok(replay(store.root, fold, rank))
+
     @app.get("/")
     def home():
         return FileResponse(WEB / "index.html")

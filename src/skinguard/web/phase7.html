@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkinGuard · P1 全观察回放</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:900px;font:16px/1.65 system-ui;color:#153148;background:#f3f7fa}
+article,form{margin:1rem 0;padding:1.25rem;background:white;border-radius:12px}
+a,h2{color:#076d68} h2{font-size:1.12rem;margin:0 0 .6rem}
+button,input,select{font:inherit;padding:.3rem .65rem;border:1px solid #acc3cb;border-radius:6px}
+button{background:#076d68;color:white}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head>
+<body>
+<a href="/">← SkinGuard 工作台</a>
+<h1>P1 · 全观察复核回放</h1>
+<p>已封存的开发集结果，无实时推理。研究性意见，非临床诊断。MONET 概念语义属于开发假设，相似度不能证明体征存在。复核名额仅代表人工复核机会。</p>
+<form id="controls">
+<label>外折 <select id="fold"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+<label>A4 排名 <input type="number" id="rank" value="1" min="1" max="160"></label>
+<button>读取封存结果</button></form>
+<div id="result" aria-live="polite"></div>
+<script>
+const result=document.querySelector('#result');
+function card(title,text){
+  const node=document.createElement('article'),h=document.createElement('h2'),p=document.createElement('pre');
+  h.textContent=title;p.textContent=text;node.append(h,p);result.append(node);
+}
+async function show(event){
+  event?.preventDefault();
+  result.textContent='读取中…';
+  try{
+    const url='/api/phase7_full_evidence_review/'+document.querySelector('#fold').value+'/'+document.querySelector('#rank').value;
+    const response=await (await fetch(url)).json();
+    if(!response.ok)throw Error(response.message);
+    const x=response.data,d=x.decision,m=x.signals.M;
+    result.replaceChildren();
+    card('第 '+x.fold+' 折 · 排名 '+x.rank+' / '+x.n+' · K = '+x.k,
+      '优先级 '+d.review_priority+' / 100（非概率） · '+d.classification+' · '+d.review_recommendation+
+      '\n不确定性 '+d.uncertainty+' · '+d.reason+'\n支持 '+d.supporting_facts+' · 反向 '+d.counterevidence);
+    card('视觉观察与成本','F、D 校准分数 '+x.signals.F[0].toFixed(4)+' / '+x.signals.D[0].toFixed(4)+
+      '\nM '+(m?'12 通道可用':'尺寸不足，未知')+' · 额外视觉 '+(m?2:1)+' 次，缓存回放\n本地模型 '+x.calls+' 次 · 输入输出共 '+x.tokens+' tokens');
+    card('规划与反馈',x.history.map(r=>r.reason+' — '+(r.queries.join(' / ')||'停止检索')).join('\n'));
+    card('终判面板 · StatPearls · 一般文献，非患者事实',x.references.map((r,i)=>
+      (i+1)+(d.evidence_ids.includes(i+1)?' [引用] ':' ')+r.title+' · '+r.section+' · '+r.applicability+'\n'+r.id+'\n'+r.text).join('\n\n')||'无可用片段');
+    card('复核队列对照',Object.entries(x.comparisons).map(([a,v])=>a+' '+(v?'入列':'未入列')).join(' · '));
+  }catch(error){result.textContent=error.message}
+}
+document.querySelector('#controls').onsubmit=show;show();
+</script></body></html>

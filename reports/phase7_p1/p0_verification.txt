@@ -1,0 +1,7 @@
+{'traces': 2138, 'actions': 169953, 'primary': 400}
+Deterministic repeat 2138
+G0 1512 64 historical runs and nested roles checked
+G1 614 complete groups with independent AP, Brier, hits and ledger
+G2 deterministic matched states clear, random seed alerts checked in aggregate
+G3 fixed and dynamic point estimates pass, uncertainty retained
+G4 frozen files verified 87
