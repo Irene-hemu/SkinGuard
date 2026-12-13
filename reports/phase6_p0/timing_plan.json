@@ -1,0 +1,1 @@
+{"batch":1,"cases":"first 21 sorted eligible PAD development IDs","cold":1,"device":"CPU Intel Xeon Gold 6530","labels":false,"threads":1,"timing":"cold load plus first forward; then preprocess and forward on decoded images","warm":20}

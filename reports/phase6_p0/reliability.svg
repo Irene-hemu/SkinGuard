@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="510" viewBox="0 0 920 510">
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="sans-serif" fill="#193145" font-size="14">
+<text x="35" y="32" font-size="19">PAD development · reliability by predicted risk bin</text>
+<text x="35" y="490">Observed fraction (vertical) vs mean predicted risk (horizontal) · circle area tracks bin size</text>
+<text x="65" y="67">B06 dynamic · H* (blue) and historical (orange)</text>
+<path stroke="#dbe2e9" d="M65 435h350 M65 85v350"/>
+<text x="28" y="439">0.0</text><text x="55" y="458">0.0</text>
+<path stroke="#dbe2e9" d="M65 365h350 M135 85v350"/>
+<text x="28" y="369">0.2</text><text x="125" y="458">0.2</text>
+<path stroke="#dbe2e9" d="M65 295h350 M205 85v350"/>
+<text x="28" y="299">0.4</text><text x="195" y="458">0.4</text>
+<path stroke="#dbe2e9" d="M65 225h350 M275 85v350"/>
+<text x="28" y="229">0.6</text><text x="265" y="458">0.6</text>
+<path stroke="#dbe2e9" d="M65 155h350 M345 85v350"/>
+<text x="28" y="159">0.8</text><text x="335" y="458">0.8</text>
+<path stroke="#dbe2e9" d="M65 85h350 M415 85v350"/>
+<text x="28" y="89">1.0</text><text x="405" y="458">1.0</text>
+<path stroke="#667784" stroke-dasharray="5 4" d="M65 435l350 -350"/>
+<circle cx="97.72468767507627" cy="402.11899791231735" r="13.131641176943573" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=479</title></circle>
+<circle cx="163.61854038729803" cy="318.33333333333337" r="5.499090833947007" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=84</title></circle>
+<circle cx="236.10817459135302" cy="337.0" r="3" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=25</title></circle>
+<circle cx="298.06047460815097" cy="260.0" r="3" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=2</title></circle>
+<circle cx="96.36608809688457" cy="403.114406779661" r="13.035336589440258" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=472</title></circle>
+<circle cx="163.22380707104628" cy="318.33333333333337" r="5.786190456595773" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=93</title></circle>
+<circle cx="235.2920923906794" cy="343.69565217391306" r="3" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=23</title></circle>
+<circle cx="298.06047460815097" cy="260.0" r="3" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=2</title></circle>
+<text x="510" y="67">B19 dynamic · H* (blue) and historical (orange)</text>
+<path stroke="#dbe2e9" d="M510 435h350 M510 85v350"/>
+<text x="473" y="439">0.0</text><text x="500" y="458">0.0</text>
+<path stroke="#dbe2e9" d="M510 365h350 M580 85v350"/>
+<text x="473" y="369">0.2</text><text x="570" y="458">0.2</text>
+<path stroke="#dbe2e9" d="M510 295h350 M650 85v350"/>
+<text x="473" y="299">0.4</text><text x="640" y="458">0.4</text>
+<path stroke="#dbe2e9" d="M510 225h350 M720 85v350"/>
+<text x="473" y="229">0.6</text><text x="710" y="458">0.6</text>
+<path stroke="#dbe2e9" d="M510 155h350 M790 85v350"/>
+<text x="473" y="159">0.8</text><text x="780" y="458">0.8</text>
+<path stroke="#dbe2e9" d="M510 85h350 M860 85v350"/>
+<text x="473" y="89">1.0</text><text x="850" y="458">1.0</text>
+<path stroke="#667784" stroke-dasharray="5 4" d="M510 435l350 -350"/>
+<circle cx="541.9942062153963" cy="402.7914110429448" r="13.268006632497588" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=489</title></circle>
+<circle cx="609.235007344872" cy="313.030303030303" r="4.874423042781577" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=66</title></circle>
+<circle cx="678.0592369842154" cy="326.37931034482756" r="3.2310988842807022" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=29</title></circle>
+<circle cx="739.0114190923696" cy="201.66666666666669" r="3" stroke="#d16919" fill="#d16919" fill-opacity=".28"><title>old n=6</title></circle>
+<circle cx="540.747533726739" cy="403.5146443514644" r="13.117926665445268" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=478</title></circle>
+<circle cx="612.8530352266465" cy="319.86842105263156" r="5.230678732248808" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=76</title></circle>
+<circle cx="679.3451428488828" cy="330.0" r="3.2863353450309964" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=30</title></circle>
+<circle cx="741.3979918071125" cy="201.66666666666669" r="3" stroke="#0075c2" fill="#0075c2" fill-opacity=".28"><title>H* n=6</title></circle>
+</g></svg>

@@ -1,0 +1,10 @@
+..................................................... [ 38%]
+........................................................................ [ 91%]
+...........                                                              [100%]
+=============================== warnings summary ===============================
+.runtime/clean-cpu-venv/lib/python3.11/site-packages/starlette/testclient.py:45
+  /home/lijm2024/ysc/wq_ai_project/project/.runtime/clean-cpu-venv/lib/python3.11/site-packages/starlette/testclient.py:45: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+136 passed, 1 warning, 19 subtests passed in 5.71s
