@@ -5,9 +5,11 @@ from pathlib import Path
 
 from fastapi.responses import HTMLResponse
 
+from .data import resolve_report
 from .phase8_replay import factory as previous
 
-REPORT = Path(__file__).resolve().parents[2] / "reports/phase9_final_rescue"
+_PROJECT = Path(__file__).resolve().parents[2]
+REPORT = resolve_report(_PROJECT / "reports/phase9_final_rescue", _PROJECT / "phase9/Final_rescue")
 
 
 def page():

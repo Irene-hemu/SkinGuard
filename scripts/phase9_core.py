@@ -3,10 +3,29 @@ from datetime import datetime, timezone
 import csv
 from phase7_common import Path, RUN, P0, fp, sha, load, filehash, seal, order, K, N, SEED
 
-O = Path("reports/phase9_final_rescue")
+
+def _report(path, fallback):
+    """Follow a git symlink text pointer when the checkout left a plain file."""
+    path = Path(path)
+    if path.is_dir():
+        return path
+    if path.is_file():
+        try:
+            target = path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            target = ""
+        if target and "\n" not in target and len(target) < 500:
+            resolved = (path.parent / target).resolve()
+            if resolved.is_dir():
+                return resolved
+    return Path(fallback)
+
+
+O = _report("reports/phase9_final_rescue", "phase9/Final_rescue")
 R = Path(".runtime/phase9_final_rescue")
 P8 = Path(".runtime/phase8_p1_repair")
-OLD = Path("reports/phase8_p1_repair")
+OLD = _report("reports/phase8_p1_repair", "phase8/P1_repair")
+P7 = _report("reports/phase7_p1", "phase7/P1")
 MODEL = Path.home()/".cache/huggingface/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a"
 OPTIONS = ["additional review for possible missed malignancy is warranted by the visual evidence",
            "visible evidence does not particularly support missed malignancy"]
@@ -63,4 +82,4 @@ if __name__ == "__main__":
          gates="spec 3.2/3.3 pooled >=2.5pp, >=3 nonnegative, worst>=-2.5pp, beat mismatch, AP loss<=.02. outer +5/+3/+3 and beat mismatch",
          gpt="BLOCKED zero requests. S04, fold fp([9,slot]) groups ten, .05, spec 4.3, 20 seeds",
          rag="existing only unless decision mechanism passes", prior={str(p):filehash(p) for p in
-         [OLD/"P8_FROZEN.json",Path("reports/phase7_p1/P1_FROZEN.json"),Path("phase6/P0/frozen.json"),Path("scripts/phase8_images.py"),Path("scripts/phase9_core.py")]}))
+         [OLD/"P8_FROZEN.json",P7/"P1_FROZEN.json",Path("phase6/P0/frozen.json"),Path("scripts/phase8_images.py"),Path("scripts/phase9_core.py")]}))

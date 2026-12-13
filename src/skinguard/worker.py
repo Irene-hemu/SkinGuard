@@ -41,8 +41,8 @@ def demo_tool(case, action):
 def perform_job(store, job, progress):
     task = job["task"]
     if task in {"audit", "split"}:
-        from .data import prepare
-        return prepare(store.root, Path("../Data"), split=(task == "split"), progress=progress)
+        from .data import data_root, prepare
+        return prepare(store.root, data_root(), split=(task == "split"), progress=progress)
     if task == "build_corpus":
         from .retrieval import build
         return build(store.root)

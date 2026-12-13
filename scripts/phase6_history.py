@@ -3,12 +3,12 @@ import shutil
 from pathlib import Path
 
 from phase4_nested_compare import run_nested, LOCK_NAME
-from skinguard.data import digest, load_json, write_json
+from skinguard.data import digest, load_json, resolve_report, write_json
 from skinguard.phase4_development import DEV_ROLES
 
 ROOT = Path(".runtime")
 PRIVATE = ROOT / "phase6_p0"
-REPORT = Path("reports/phase6_p0")
+REPORT = resolve_report(Path("reports/phase6_p0"), Path("phase6/P0"))
 
 
 def replay_nested():

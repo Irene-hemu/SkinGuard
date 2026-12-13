@@ -61,6 +61,8 @@ def test_mask_missing_and_bad_citation():
 
 
 def test_duplicates_and_modality():
+    if not (Path(__file__).resolve().parents[1] / ".runtime/phase3/medrag/statpearls.sqlite").is_file():
+        pytest.skip("local MedRAG sqlite absent")
     assert norm("crusted ulceration")==norm("ulcer crust")
     docs=[]
     seen=set()

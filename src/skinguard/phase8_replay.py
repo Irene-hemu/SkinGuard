@@ -7,9 +7,10 @@ from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from .api import WEB, create_app
+from .data import resolve_report
 
 ROOT = Path(__file__).resolve().parents[2]
-REPORT = ROOT / "reports/phase8_p1_repair"
+REPORT = resolve_report(ROOT / "reports/phase8_p1_repair", ROOT / "phase8/P1_repair")
 
 
 def replay(fold, rank):

@@ -48,7 +48,7 @@ def test_global_sse_mock_executes_synthetic_tool_and_never_sends_excerpt(tmp_pat
                               content=f"data: {json.dumps(event)}\n\ndata: [DONE]\n\n".encode())
 
     config = make_config(tmp_path)
-    config.write_text(config.read_text().replace("mock-only", "deepseek-pro"))
+    config.write_text(config.read_text(encoding="utf-8").replace("mock-only", "deepseek-pro"), encoding="utf-8")
     policy = SyntheticGlobalPolicy(tmp_path, config_path=config,
                                    transport=httpx.MockTransport(reply))
     result = policy.choose_fixture()

@@ -13,12 +13,15 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .data import data_root
 from .manual import configure_override
+from .phase2_web import settings
 from .versions import generation
 from .runtime import COST, demo_cases, make_run, queues, summary, transition
 from .store import Problem, Store, uid
 
-WEB = Path(__file__).with_name("web")
+PROJECT = Path(__file__).resolve().parents[2]
+WEB = PROJECT / "web"
 
 
 def ok(data):
@@ -86,20 +89,18 @@ def create_app(root=None):
 
     @app.get("/api/experiment")
     def experiment_results():
-        base = Path(__file__).resolve().parents[2]
-        path = base / "results" / "primary_results.json"
+        path = PROJECT / "results" / "primary_results.json"
         if not path.is_file():
             return ok({"status":"pending"})
         return ok(json.loads(path.read_text(encoding="utf-8")))
 
     @app.get("/api/phase2")
     def phase2_settings():
-        from .phase2_web import settings
         return ok(settings(store.root)[1])
 
     @app.get("/api/phase2/results")
     def phase2_results():
-        base = Path(__file__).resolve().parents[2] / "phase2"
+        base = PROJECT / "phase2"
         paths = {"pad":base/"results/primary_results.json","ddi":base/"ddi/summary.json",
                  "llm":base/"results/llm_h2.json"}
         return ok({name:json.loads(path.read_text(encoding="utf-8")) for name,path in paths.items()
@@ -132,7 +133,7 @@ def create_app(root=None):
 
     @app.get("/api/phase4/results")
     def phase4_results():
-        path = Path(__file__).resolve().parents[2] / "phase4/results/main_comparison.csv"
+        path = PROJECT / "phase4/results/main_comparison.csv"
         if not path.is_file():
             return ok({"scope": "pending", "results": []})
         with path.open(newline="", encoding="utf-8") as handle:
@@ -172,7 +173,7 @@ def create_app(root=None):
 
     @app.get("/api/phase5/results")
     def phase5_results():
-        directory = Path(__file__).resolve().parents[2] / "phase5"
+        directory = PROJECT / "phase5"
         results = directory / "results.json"
         if not results.is_file():
             return ok(None)
@@ -223,7 +224,7 @@ def create_app(root=None):
 
     @app.get("/api/phase3/results")
     def phase3_results():
-        base = Path(__file__).resolve().parents[2] / "phase3/results"
+        base = PROJECT / "phase3/results"
         names = ("h2_stream", "h3_local", "h5_development")
         return ok({name: json.loads((base / f"{name}.json").read_text(encoding="utf-8"))
                    for name in names if (base / f"{name}.json").is_file()})
@@ -232,7 +233,7 @@ def create_app(root=None):
     def experiment_figure(figure: str):
         if figure not in {"primary_capture","budget_capture"}:
             raise Problem("NOT_FOUND", "该图不存在", 404)
-        path = Path(__file__).resolve().parents[2] / "figures" / (figure + ".png")
+        path = PROJECT / "figures" / (figure + ".png")
         if not path.is_file():
             raise Problem("NOT_FOUND", "该图尚未生成", 404)
         return FileResponse(path)
@@ -240,7 +241,6 @@ def create_app(root=None):
     @app.get("/api/health")
     def health():
         from .worker import online
-        from .phase2_web import settings
         phase2 = settings(store.root)[1]
         return ok({"database":"ready","worker":online(store),
                    "cloud":"phase2_authorized" if phase2["pad_cloud_authorized"] else "optional_disabled"})
@@ -255,7 +255,6 @@ def create_app(root=None):
                 pass
         from .policy import local_profiles
         profiles = local_profiles(Path("../api/api"))
-        from .phase2_web import settings
         phase2 = settings(store.root)[1]
         return ok({"dataset":"PAD-UFES-20","auth":"loopback",
                    "cloud":"phase2_authorized" if phase2["pad_cloud_authorized"] else "optional_disabled",
@@ -289,8 +288,7 @@ def create_app(root=None):
     def config_check(request: Request):
         def check(_db):
             from .vision import model_status
-            from .phase2_web import settings
-            return {"pad": (Path("../Data/PAD-UFES-20/metadata.csv").is_file()),
+            return {"pad": (data_root() / "PAD-UFES-20/metadata.csv").is_file(),
                      "models": model_status(store.root),
                     "phase2":settings(store.root)[1]}
         return mutate(request, {}, check)
@@ -427,7 +425,6 @@ def create_app(root=None):
         if run["mode"] != "real" or not any(c["id"] == case_id for c in run["cases"]):
             raise Problem("NOT_FOUND", "该病例没有真实图像", 404)
         if run.get("dataset") == "ddi":
-            from .phase2_web import settings
             from .phase2_ddi import image_bytes
             data,media = image_bytes(store.root,case_id,view,
                                      authorized=settings(store.root)[1]["ddi_authorized"])

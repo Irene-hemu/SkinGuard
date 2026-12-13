@@ -7,7 +7,7 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser_phase4_smoke import PROJECT
+PROJECT = Path(__file__).resolve().parents[1]
 
 
 def main():

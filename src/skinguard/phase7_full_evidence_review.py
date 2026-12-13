@@ -3,12 +3,15 @@ import hashlib
 import json
 from pathlib import Path
 
+from .data import resolve_report
 from .store import Problem
 
 
 def replay(root, fold, rank):
     path = Path(root) / "phase7_p1"
-    proof = Path(__file__).resolve().parents[2] / "reports/phase7_p1/P1_RANKING_SEAL.json"
+    project = Path(__file__).resolve().parents[2]
+    report = resolve_report(project / "reports/phase7_p1", project / "phase7/P1")
+    proof = report / "P1_RANKING_SEAL.json"
     if fold not in range(4) or rank < 1:
         raise Problem("P1_RANGE", "折号或排名无效", 400)
     source = path / f"sealed{fold}.json"

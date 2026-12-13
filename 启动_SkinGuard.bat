@@ -1,11 +1,20 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not defined SKINGUARD_PYTHON set "SKINGUARD_PYTHON=.venv\Scripts\python.exe"
+if not defined SKINGUARD_PYTHON (
+  if exist ".venv\Scripts\python.exe" (
+    set "SKINGUARD_PYTHON=.venv\Scripts\python.exe"
+  ) else if exist "E:\anaconda\envs\medsam2\python.exe" (
+    set "SKINGUARD_PYTHON=E:\anaconda\envs\medsam2\python.exe"
+  ) else (
+    set "SKINGUARD_PYTHON=python"
+  )
+)
 set "PYTHONPATH=%CD%\src"
 "%SKINGUARD_PYTHON%" -c "import fastapi, uvicorn, PIL"
 if errorlevel 1 (
-  echo Set SKINGUARD_PYTHON to the project Python environment.
+  echo Python %SKINGUARD_PYTHON% cannot import fastapi, uvicorn, PIL.
+  echo Set SKINGUARD_PYTHON to a project Python environment and retry.
   pause
   exit /b 1
 )

@@ -24,6 +24,45 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def data_root():
+    """Resolve the dataset root, read-only. Never write into the returned path.
+
+    Order: ``SKINGUARD_DATA_ROOT`` environment variable, then the project-root
+    ``.env`` file, then the historical default ``Path("../Data")``.
+    """
+    value = os.environ.get("SKINGUARD_DATA_ROOT")
+    if not value:
+        from .llm_client import load_env
+        value = load_env().get("SKINGUARD_DATA_ROOT")
+    return Path(value) if value else Path("../Data")
+
+
+def resolve_report(path, fallback=None):
+    """Return a real report directory, following git symlink text pointers.
+
+    On Windows a checked-out symlink can land as a small regular file whose
+    contents are the link target (e.g. ``../phase9/Final_rescue``). When the
+    path is not an actual directory, the pointer text is read and resolved
+    relative to the pointer's own directory. ``fallback`` is an optional
+    explicit directory used when the pointer cannot be read.
+    """
+    path = Path(path)
+    if path.is_dir():
+        return path
+    if path.is_file():
+        try:
+            target = path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            target = ""
+        if target and "\n" not in target and len(target) < 500:
+            resolved = (path.parent / target).resolve()
+            if resolved.is_dir():
+                return resolved
+    if fallback is not None and Path(fallback).is_dir():
+        return Path(fallback)
+    return path
+
+
 def write_json(path, data):
     path.parent.mkdir(exist_ok=True, parents=True, mode=0o700)
     temp = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")

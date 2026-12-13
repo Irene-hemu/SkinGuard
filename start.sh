@@ -4,6 +4,8 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 python_bin="${SKINGUARD_PYTHON:-}"
 if [[ -z "$python_bin" ]]; then
   if [[ -x .venv/bin/python ]]; then python_bin=.venv/bin/python
+  elif [[ -x .venv/Scripts/python.exe ]]; then python_bin=.venv/Scripts/python.exe
+  elif [[ -x /mnt/e/anaconda/envs/medsam2/python.exe ]]; then python_bin=/mnt/e/anaconda/envs/medsam2/python.exe
   elif [[ -x /home/lijm2024/miniconda3/envs/unix/bin/python ]]; then python_bin=/home/lijm2024/miniconda3/envs/unix/bin/python
   else python_bin=python3; fi
 fi
