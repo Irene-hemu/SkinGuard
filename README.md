@@ -2,6 +2,17 @@
 
 BME1322 人工智能课程研究原型。在固定基础预测后，以额外逐图推理预算审计初始阴性，只把有限的 K 个病例送入额外复核队列。基础疑恶、无法自动评估与初始阴性分列。
 
+## 阶段结论与验收
+
+| 阶段 | 总报告 | 验收记录 |
+| --- | --- | --- |
+| Phase 6 | [P0 主动检查](phase6/P0/AGENT_REVIEW_PHASE6_P0.md) | [开发验收](phase6/P0/P0_ACCEPTANCE.md) |
+| Phase 7 | [P1 全观察决策](phase7/P1/AGENT_REVIEW_PHASE7_P1.md) | [开发验收](phase7/P1/P1_ACCEPTANCE.md) |
+| Phase 8 | [P1 排序与决策修复](phase8/P1_repair/AGENT_REVIEW_PHASE8_P1.md) | [机制验收](phase8/P1_repair/P8_ACCEPTANCE.md) |
+| Phase 9 | [视觉增量与 GPT 决策](phase9/Final_rescue/AGENT_REVIEW_PHASE9.md) | [最终验收](phase9/Final_rescue/P9_ACCEPTANCE.md) |
+
+各阶段的指标、审计记录和冻结锁均与总报告同目录。根目录的 `reports/` 仅保留相对符号链接，供历史脚本和冻结清单使用。检出时需启用符号链接才能通过旧路径复算。
+
 ## 本机启动
 
 在本目录运行 `./start.sh`，打开浏览器访问 `http://127.0.0.1:8765`。启动器优先使用项目虚拟环境，也支持 `SKINGUARD_PYTHON` 指定解释器。在本集群可复用已经验证的 `unix` Python 环境。Windows 提供 `启动_SkinGuard.bat`，需先准备相同依赖的解释器。
