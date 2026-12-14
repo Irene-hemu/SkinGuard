@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkinGuard · P10 DDI 多模态总览</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .metrics-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    @media (max-width:960px){.metrics-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+    .badge.rec{background:var(--accent-soft);border-color:#b6e3ff;color:#0550ae}
+    .badge.good{background:var(--green-soft);border-color:#aceebb;color:#116329}
+    .badge.warn{background:var(--red-soft);border-color:#ffcecb;color:#a40e26}
+    .brief-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+    @media (max-width:900px){.brief-grid{grid-template-columns:1fr}}
+    .brief-list{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6}
+    .fig-frame{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:12px}
+    .control-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:10px}
+    .control-row label{min-width:260px;flex:1}
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="mark">✦</span><span>SkinGuard<small>Phase 10 多模态总览</small></span></a>
+    <nav aria-label="P10 导航">
+      <a href="#kpi" aria-current="page">核心指标</a>
+      <a href="#tables">651例对照表</a>
+      <a href="#figures">证据链组图</a>
+      <a href="#top18">Top-18 简报</a>
+    </nav>
+    <a href="/" style="color:inherit">← 返回 SkinGuard 工作台</a>
+    <a href="/static/phase7.html" style="color:inherit">P1 · 全观察回放</a>
+    <div class="connection"><span class="dot"></span><span id="p10-status">正在读取 /api/phase10</span></div>
+  </aside>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">Stanford DDI (N=651, 5-Fold OOF) · 零泄漏对比式 Case-RAG</p>
+        <h1>P10 · DDI 多模态视觉审计总览</h1>
+      </div>
+      <span class="pill real">5 折交叉验证 · 实测结果</span>
+    </header>
+
+    <div id="p10-notice" role="status" aria-live="polite"></div>
+
+    <section id="kpi">
+      <div class="metrics-4">
+        <div class="card metric">
+          <span>最终推荐准确率 (Acc@Spec80)</span>
+          <strong id="kpi-acc">—</strong>
+          <small>Fusion_Num_VLM_FairCal (+2.46% vs ViT)</small>
+        </div>
+        <div class="card metric">
+          <span>恶性检出率 (Sens@Spec80)</span>
+          <strong id="kpi-sens">—</strong>
+          <small>守住 80% 特异性下 (+8.44% vs ViT)</small>
+        </div>
+        <div class="card metric">
+          <span>三肤色最大差距 (Max-Min Gap)</span>
+          <strong id="kpi-gap">—</strong>
+          <small>由 ViT 15.98% 降至 6.53%</small>
+        </div>
+        <div class="card metric">
+          <span>选择性路由节省 (Selective_VLM)</span>
+          <strong id="kpi-save">—</strong>
+          <small id="kpi-calls">650 次 API (vs 1302 次)</small>
+        </div>
+      </div>
+    </section>
+
+    <section id="tables">
+      <div class="card table-card">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <h2 style="margin:0">纯工具 Baseline vs 最终 LLM 工作流（DDI 651 例全集 5 折）</h2>
+            <p class="muted" style="margin:4px 0 0">门槛统一为 Spec≥80%，测试集标签与真实 skin_tone 零参与拟合或推理。</p>
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:54vh">
+          <table>
+            <thead>
+              <tr>
+                <th>角色定位</th>
+                <th>模型分支</th>
+                <th>Acc</th>
+                <th>浅/中/深 Acc (12/34/56)</th>
+                <th>Sens@Spec80</th>
+                <th>AUROC</th>
+                <th>AUPRC</th>
+                <th>Brier</th>
+                <th>API 调用</th>
+                <th>FN Capture@K=93</th>
+              </tr>
+            </thead>
+            <tbody id="summary-tbody"><tr><td colspan="10">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card table-card" style="margin-top:14px">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--line)">
+          <h2 style="margin:0">按真实 Fitzpatrick 肤色分层表现（skin_tone: 12 / 34 / 56）</h2>
+        </div>
+        <div class="table-scroll" style="max-height:48vh">
+          <table>
+            <thead>
+              <tr>
+                <th>模型分支</th>
+                <th>AUROC (12 / 34 / 56)</th>
+                <th>Sens@Spec80 (12 / 34 / 56)</th>
+                <th>最差组敏感度</th>
+                <th>Max-Min Gap</th>
+                <th>Gap (56 - 12)</th>
+              </tr>
+            </thead>
+            <tbody id="tone-tbody"><tr><td colspan="6">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="figures" style="margin-top:16px">
+      <div class="card">
+        <div class="section-heading" style="margin-bottom:10px">
+          <h2 style="margin:0">MICCAI / IEEE 风格证据链组图</h2>
+          <a id="fig-open" class="button secondary" href="#" target="_blank" rel="noopener">原图查看</a>
+        </div>
+        <div class="queue-tabs" id="fig-tabs" role="tablist" aria-label="组图切换"></div>
+        <img id="fig-img" class="fig-frame" alt="Phase 10 证据链图表">
+      </div>
+    </section>
+
+    <section id="top18" style="margin-top:16px">
+      <div class="card">
+        <h2>Top-18 Case-RAG 结构化复核摘要浏览器（grounded_brief_v3）</h2>
+        <div class="control-row">
+          <label>选择复核排名病例（排序仅作临床复核展示，VLM 简报不改写分数）
+            <select id="case-picker"><option value="">加载中…</option></select>
+          </label>
+        </div>
+        <div id="case-detail"><p class="muted">等待加载 Top-18 摘要…</p></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ROLES = {
+      ResNet50_Raw_P0: { text: "纯工具单模型 Baseline", cls: "" },
+      ViT_Raw_P0: { text: "纯工具单模型 Baseline", cls: "" },
+      ResNet50_TTA_Bal: { text: "纯工具 TTA+加权", cls: "" },
+      ViT_TTA_Bal: { text: "纯工具 TTA+加权", cls: "" },
+      Numeric_Stack: { text: "纯工具组合 Baseline", cls: "" },
+      Numeric_Stack_FairCal: { text: "纯工具+FairCal", cls: "" },
+      Numeric_Stack_kNN: { text: "纯检索对照 kNN", cls: "" },
+      VLM_CaseRAG: { text: "单用对比看图 VLM", cls: "" },
+      Fusion_Num_VLM: { text: "多模态线性融合", cls: "good" },
+      Fusion_Num_VLM_FairCal: { text: "最终推荐 LLM 工作流", cls: "rec" },
+      Fusion_SoftGate_pDark: { text: "高排序纯度变体", cls: "good" },
+      Selective_VLM_UncertainOrDark: { text: "省一半调用变体", cls: "good" },
+    };
+
+    const FIG_LABELS = {
+      "fig1_roc_pr_bootstrap.png": "Fig 1 · ROC / PR / Bootstrap",
+      "fig2_fairness_dumbbell_calibration.png": "Fig 2 · 肤色公平性与校准",
+      "fig3_mechanism_ablation.png": "Fig 3 · 机制消融与成本前沿",
+      "softgate_curve.png": "SoftGate_pDark 连续曲线",
+      "cv5_651_comparison.png": "651 例全集对比图",
+      "ddi_comparison.png": "90 例留出集对比图",
+    };
+
+    function pct(val) {
+      const n = Number(val);
+      return Number.isFinite(n) ? (n * 100).toFixed(2) + "%" : "—";
+    }
+
+    function num4(val) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n.toFixed(4) : "—";
+    }
+
+    function makeCell(text, bold = false) {
+      const td = document.createElement("td");
+      if (bold) {
+        const b = document.createElement("strong");
+        b.textContent = text;
+        td.append(b);
+      } else {
+        td.textContent = text;
+      }
+      return td;
+    }
+
+    function renderBrief(item) {
+      const box = document.querySelector("#case-detail");
+      if (!item) {
+        box.textContent = "暂无病例摘要。";
+        return;
+      }
+      box.replaceChildren();
+
+      const header = document.createElement("div");
+      header.style.display = "flex";
+      header.style.flexWrap = "wrap";
+      header.style.gap = "8px";
+      header.style.alignItems = "center";
+
+      const title = document.createElement("strong");
+      title.textContent = `#${item.rank} · DDI_${item.ddi_id} (${item.disease})`;
+      header.append(title);
+
+      const malBadge = document.createElement("span");
+      malBadge.className = "badge " + (item.true_malignant ? "warn" : "good");
+      malBadge.textContent = item.true_malignant ? "真实活检：恶性" : "真实活检：良性";
+      header.append(malBadge);
+
+      const confFlag = Boolean(item.brief && item.brief.conflict_flag);
+      const cfBadge = document.createElement("span");
+      cfBadge.className = "badge " + (confFlag ? "warn" : "rec");
+      cfBadge.textContent = confFlag ? "conflict_flag = True (边界冲突预警)" : "conflict_flag = False";
+      header.append(cfBadge);
+      box.append(header);
+
+      const dl = document.createElement("dl");
+      dl.style.marginTop = "12px";
+      const ni = item.numeric_info || {};
+      const brief = item.brief || {};
+      const fields = [
+        ["肤色与软门控", `真实 skin_tone=${item.true_skin_tone} | 估计 est_skin_tone=${item.est_skin_tone} | VLM 估测=${brief.vlm_skin_tone || "—"} | p_dark=${item.p_dark} | alpha_vlm=${item.alpha_vlm}`],
+        ["各模型信号", `Numeric_Stack=${ni.numeric_stack ?? "—"} | CaseRAG=${ni.s_vlm_caserag ?? "—"} | Fusion_FairCal=${ni.fusion_num_vlm_faircal ?? "—"} | SoftGate_FairCal=${ni.fusion_softgate_pdark_faircal ?? "—"}`],
+        ["Top-3 参考病例", (item.similar_cases || []).map(c => `DDI_${c.ddi_id} (${c.malignant ? "恶性" : "良性"}, ${c.disease}, FST=${c.skin_tone}, sim=${c.cosine_sim})`).join("；") || "无"],
+        ["临床复核总结", brief.review_summary || "—"],
+      ];
+      for (const [k, v] of fields) {
+        const dt = document.createElement("dt");
+        dt.textContent = k;
+        const dd = document.createElement("dd");
+        dd.textContent = v;
+        dl.append(dt, dd);
+      }
+      box.append(dl);
+
+      const grid = document.createElement("div");
+      grid.className = "brief-grid";
+      const sections = [
+        ["视觉观察 (visual_observations)", brief.visual_observations || []],
+        ["支持复核线索 (supporting_cues)", brief.supporting_cues || []],
+        ["反向线索 (counter_cues)", brief.counter_cues || []],
+        ["不确定性与局限 (unknown_limitations)", brief.unknown_limitations || []],
+      ];
+      for (const [heading, items] of sections) {
+        const card = document.createElement("div");
+        card.style.padding = "12px";
+        card.style.border = "1px solid var(--line)";
+        card.style.borderRadius = "6px";
+        card.style.background = "var(--surface)";
+        const h3 = document.createElement("h3");
+        h3.textContent = heading;
+        const ul = document.createElement("ul");
+        ul.className = "brief-list";
+        for (const txt of items) {
+          const li = document.createElement("li");
+          li.textContent = txt;
+          ul.append(li);
+        }
+        card.append(h3, ul);
+        grid.append(card);
+      }
+      box.append(grid);
+    }
+
+    async function init() {
+      const statusEl = document.querySelector("#p10-status");
+      const resp = await fetch("/api/phase10");
+      const payload = await resp.json();
+      if (!resp.ok || !payload.ok) {
+        statusEl.textContent = "加载失败";
+        return;
+      }
+      const d = payload.data;
+      statusEl.textContent = "已加载 DDI 651 例实测数据";
+
+      const summary = d.cv5_summary || [];
+      const accMap = d.cv5_accuracy || {};
+      const breakdown = (d.cv5_skin_tone_breakdown || []).filter(r => r.strata_by === "skin_tone");
+      const diag = d.cv5_diagnostics || {};
+
+      // KPI cards
+      const recRow = summary.find(r => r.arm === "Fusion_Num_VLM_FairCal");
+      const recAcc = accMap["Fusion_Num_VLM_FairCal"];
+      const recTone = breakdown.find(r => r.arm === "Fusion_Num_VLM_FairCal");
+      document.querySelector("#kpi-acc").textContent = recAcc ? pct(recAcc.overall) : "—";
+      document.querySelector("#kpi-sens").textContent = recRow ? pct(recRow.sens_at_spec80) : "—";
+      document.querySelector("#kpi-gap").textContent = recTone ? pct(recTone.max_min_gap) : "—";
+      if (diag.selective_routing) {
+        document.querySelector("#kpi-save").textContent = pct(diag.selective_routing.api_savings_vs_full_caserag);
+        document.querySelector("#kpi-calls").textContent = `${diag.selective_routing.api_calls} 次 API (vs 1302 次)`;
+      }
+
+      // Main 651 table
+      const stbody = document.querySelector("#summary-tbody");
+      stbody.replaceChildren();
+      for (const row of summary) {
+        const tr = document.createElement("tr");
+        const role = ROLES[row.arm] || { text: "实验对照臂", cls: "" };
+        const tdRole = document.createElement("td");
+        const sp = document.createElement("span");
+        sp.className = "badge " + role.cls;
+        sp.textContent = role.text;
+        tdRole.append(sp);
+
+        const isRec = row.arm === "Fusion_Num_VLM_FairCal";
+        const armAcc = accMap[row.arm];
+        const accAll = armAcc ? pct(armAcc.overall) : "—";
+        const accSplit = armAcc
+          ? `${pct(armAcc.by_tone["12"])} / ${pct(armAcc.by_tone["34"])} / ${pct(armAcc.by_tone["56"])}`
+          : "—";
+
+        tr.append(
+          tdRole,
+          makeCell(row.arm, isRec),
+          makeCell(accAll, isRec),
+          makeCell(accSplit),
+          makeCell(pct(row.sens_at_spec80), isRec),
+          makeCell(num4(row.auroc)),
+          makeCell(num4(row.auprc)),
+          makeCell(num4(row.brier)),
+          makeCell(String(row.api_calls)),
+          makeCell(`${row.captured_fn}/${row.initial_fn} (${pct(row.fn_capture_at_k)})`)
+        );
+        stbody.append(tr);
+      }
+
+      // Skin-tone breakdown table
+      const byArm = {};
+      for (const r of breakdown) {
+        if (!byArm[r.arm]) byArm[r.arm] = {};
+        byArm[r.arm][String(r.group)] = r;
+      }
+      const ttbody = document.querySelector("#tone-tbody");
+      ttbody.replaceChildren();
+      for (const row of summary) {
+        const g = byArm[row.arm];
+        if (!g || !g["12"] || !g["34"] || !g["56"]) continue;
+        const isRec = row.arm === "Fusion_Num_VLM_FairCal";
+        const tr = document.createElement("tr");
+        tr.append(
+          makeCell(row.arm, isRec),
+          makeCell(`${num4(g["12"].auroc)} / ${num4(g["34"].auroc)} / ${num4(g["56"].auroc)}`),
+          makeCell(`${pct(g["12"].sens_at_spec80)} / ${pct(g["34"].sens_at_spec80)} / ${pct(g["56"].sens_at_spec80)}`, isRec),
+          makeCell(pct(g["12"].worst_group_sens)),
+          makeCell(pct(g["12"].max_min_gap), isRec),
+          makeCell(pct(g["12"].gap_56_minus_12))
+        );
+        ttbody.append(tr);
+      }
+
+      // Figures tabs
+      const figs = d.figures || [];
+      const figTabs = document.querySelector("#fig-tabs");
+      const figImg = document.querySelector("#fig-img");
+      const figOpen = document.querySelector("#fig-open");
+      figTabs.replaceChildren();
+
+      function selectFigure(url, activeBtn) {
+        figImg.src = url;
+        figOpen.href = url;
+        for (const btn of figTabs.querySelectorAll("button")) {
+          btn.setAttribute("aria-selected", btn === activeBtn ? "true" : "false");
+        }
+      }
+
+      figs.forEach((url, idx) => {
+        const fname = url.split("/").pop();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+        btn.textContent = FIG_LABELS[fname] || fname;
+        btn.onclick = () => selectFigure(url, btn);
+        figTabs.append(btn);
+        if (idx === 0) selectFigure(url, btn);
+      });
+
+      // Top-18 Case-RAG explorer
+      const samples = d.top_k_audit_samples || [];
+      const picker = document.querySelector("#case-picker");
+      picker.replaceChildren();
+      samples.forEach((s, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const cf = s.brief && s.brief.conflict_flag ? " [冲突预警]" : "";
+        opt.textContent = `#${s.rank} · DDI_${s.ddi_id} (${s.true_malignant ? "恶性" : "良性"} | ${s.disease} | FST=${s.true_skin_tone} | p_dark=${s.p_dark})${cf}`;
+        picker.append(opt);
+      });
+      picker.onchange = () => renderBrief(samples[Number(picker.value)]);
+      if (samples.length) renderBrief(samples[0]);
+    }
+
+    init();
+  </script>
+</body>
+</html>

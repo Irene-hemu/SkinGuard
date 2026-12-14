@@ -394,3 +394,27 @@ def test_cv5_splits_non_overlapping_and_stratified():
         assert set(sub["y"]) == {0, 1}
     assert len(all_te) == 651
     assert set(all_te) == set(range(651))
+
+
+def test_phase10_api_and_static_page(tmp_path):
+    from fastapi.testclient import TestClient
+    from skinguard.api import create_app
+
+    client = TestClient(create_app(tmp_path))
+    api_resp = client.get("/api/phase10")
+    assert api_resp.status_code == 200
+    payload = api_resp.json()
+    assert payload["ok"] is True
+    data = payload["data"]
+    for key in ("cv5_summary", "cv5_skin_tone_breakdown", "cv5_diagnostics", "ddi_benchmark_summary", "top_k_audit_samples", "figures"):
+        assert key in data
+    assert len(data["cv5_summary"]) >= 10
+    assert any(u.endswith("fig1_roc_pr_bootstrap.png") for u in data["figures"])
+
+    page_resp = client.get("/static/phase10.html")
+    assert page_resp.status_code == 200
+    assert "P10" in page_resp.text
+
+    index_resp = client.get("/")
+    assert index_resp.status_code == 200
+    assert "/static/phase10.html" in index_resp.text

@@ -51,6 +51,9 @@ def create_app(root=None):
     store = Store(root or Path(os.environ.get("SKINGUARD_STATE", ".runtime")))
     app.state.store = store
     app.mount("/static", StaticFiles(directory=WEB), name="static")
+    phase10_dir = PROJECT / "phase10"
+    if phase10_dir.is_dir():
+        app.mount("/phase10_assets", StaticFiles(directory=phase10_dir), name="phase10_assets")
 
     @app.middleware("http")
     async def same_origin(request, call_next):
@@ -86,6 +89,90 @@ def create_app(root=None):
     @app.get("/")
     def home():
         return FileResponse(WEB / "index.html")
+
+    @app.get("/api/phase10")
+    def phase10_overview():
+        p10 = PROJECT / "phase10"
+
+        def read_csv_rows(name):
+            path = p10 / name
+            if not path.is_file():
+                return []
+            with path.open(newline="", encoding="utf-8") as handle:
+                return list(csv.DictReader(handle))
+
+        def read_json_obj(name, default):
+            path = p10 / name
+            if not path.is_file():
+                return default
+            return json.loads(path.read_text(encoding="utf-8"))
+
+        cv5_summary = read_csv_rows("cv5_651_summary.csv")
+        cv5_breakdown = read_csv_rows("cv5_651_skin_tone_breakdown.csv")
+        cv5_diag = read_json_obj("cv5_651_diagnostics.json", {})
+        ddi_summary = read_csv_rows("ddi_benchmark_summary.csv")
+        top_k_samples = read_json_obj("top_k_audit_samples.json", [])
+
+        # Compute exact Acc@Spec80 (overall and per-skin-tone) from cv5_651_predictions.csv
+        acc_by_arm = {}
+        pred_path = p10 / "cv5_651_predictions.csv"
+        if pred_path.is_file() and cv5_summary:
+            with pred_path.open(newline="", encoding="utf-8") as handle:
+                pred_rows = list(csv.DictReader(handle))
+            y_all = [1 if r["malignant"] == "True" else 0 for r in pred_rows]
+            tones = [str(r["skin_tone"]) for r in pred_rows]
+            for srow in cv5_summary:
+                arm = srow["arm"]
+                col = f"score_{arm}"
+                if col not in pred_rows[0]:
+                    continue
+                vals = [float(r[col]) for r in pred_rows]
+                cands = sorted(set(vals), reverse=True)
+                best_key, best_thr = None, cands[0]
+                for thr in cands:
+                    tn = fp = tp = fn = 0
+                    for yt, sc in zip(y_all, vals):
+                        pr = 1 if sc >= thr else 0
+                        if yt == 0 and pr == 0:
+                            tn += 1
+                        elif yt == 0 and pr == 1:
+                            fp += 1
+                        elif yt == 1 and pr == 1:
+                            tp += 1
+                        else:
+                            fn += 1
+                    spec = tn / (tn + fp) if (tn + fp) else 0.0
+                    sens = tp / (tp + fn) if (tp + fn) else 0.0
+                    if spec >= 0.80:
+                        key = (sens, spec, thr)
+                        if best_key is None or key > best_key:
+                            best_key, best_thr = key, thr
+                preds = [1 if v >= best_thr else 0 for v in vals]
+                acc_all = sum(1 for yt, yp in zip(y_all, preds) if yt == yp) / len(y_all)
+                tone_acc = {}
+                for g in ("12", "34", "56"):
+                    idx = [i for i, t in enumerate(tones) if t == g]
+                    tone_acc[g] = round(sum(1 for i in idx if y_all[i] == preds[i]) / len(idx), 4) if idx else 0.0
+                acc_by_arm[arm] = {"overall": round(acc_all, 4), "by_tone": tone_acc}
+
+        fig_names = [
+            "fig1_roc_pr_bootstrap.png",
+            "fig2_fairness_dumbbell_calibration.png",
+            "fig3_mechanism_ablation.png",
+            "softgate_curve.png",
+            "cv5_651_comparison.png",
+            "ddi_comparison.png",
+        ]
+        figures = [f"/phase10_assets/{name}" for name in fig_names if (p10 / name).is_file()]
+        return ok({
+            "cv5_summary": cv5_summary,
+            "cv5_skin_tone_breakdown": cv5_breakdown,
+            "cv5_accuracy": acc_by_arm,
+            "cv5_diagnostics": cv5_diag,
+            "ddi_benchmark_summary": ddi_summary,
+            "top_k_audit_samples": top_k_samples,
+            "figures": figures,
+        })
 
     @app.get("/api/experiment")
     def experiment_results():

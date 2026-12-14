@@ -144,7 +144,13 @@ flowchart TD
 | `Fusion_SoftGate_pDark` vs `ViT_Raw_P0` | **+0.0528** (`[+0.0148, +0.0911]` / 99.85%) | **+0.1074** (`[+0.0458, +0.1608]` / 100.0%) | 两项均高度显著 |
 | `VLM_CaseRAG` vs `Numeric_Stack_kNN` | -0.0180 (`[-0.0626, +0.0273]` / 22.05%) | +0.0014 (`[-0.0604, +0.0660]` / 51.40%) | 两者互补而非互相替代 |
 
-全集 651 例下，`VLM_CaseRAG` 单独 A/B 互换相关系数 `r = 0.8014`；`est_skin_tone` 5 折 OOF 准确率为 `0.6498`（Macro-F1 `0.6549`）；`Selective_VLM_UncertainOrDark` 触发 325/651 例（49.92%，650 次 API 调用，节省 50.08%）。全集对比图见 [cv5_651_comparison.png](../phase10/cv5_651_comparison.png)：
+全集 651 例下，`VLM_CaseRAG` 单独 A/B 互换相关系数 `r = 0.8014`；`est_skin_tone` 5 折 OOF 准确率为 `0.6498`（Macro-F1 `0.6549`）；`Selective_VLM_UncertainOrDark` 触发 325/651 例（49.92%，650 次 API 调用，节省 50.08%）。三张 MICCAI / IEEE 风格证据链组图分别展示整体判别力与统计显著性（[fig1_roc_pr_bootstrap.png](../phase10/fig1_roc_pr_bootstrap.png)）、跨肤色公平性与概率校准（[fig2_fairness_dumbbell_calibration.png](../phase10/fig2_fairness_dumbbell_calibration.png)）以及检索裁剪消融与 API 成本前沿（[fig3_mechanism_ablation.png](../phase10/fig3_mechanism_ablation.png)），全集综述图见 [cv5_651_comparison.png](../phase10/cv5_651_comparison.png)：
+
+![图1：DDI 651例 ROC/PR 曲线与 2000 次配对 Bootstrap 置信区间](../phase10/fig1_roc_pr_bootstrap.png)
+
+![图2：Fitzpatrick 分肤色敏感度跨度、准确率对照与可靠性校准曲线](../phase10/fig2_fairness_dumbbell_calibration.png)
+
+![图3：Case-RAG 检索/裁剪消融与 API 成本-性能帕累托前沿](../phase10/fig3_mechanism_ablation.png)
 
 ![DDI 651例全集5折交叉验证对比](../phase10/cv5_651_comparison.png)
 
@@ -206,10 +212,11 @@ flowchart TD
 
 ### 6.1 Phase 10 工程演进日志
 - **仓库资产清理（Stage 1，`2593d78`）**：基于 `1d8e152`（Phase 7–9 完整保留于 `origin/skinguard-phase4`）清理 15 份冗余过程文档、4 个打包残留文件与 17 个零引用死代码模块，并将 45 个历史脚本归档至 `scripts/archive/`，经 AST 扫描确认顶层保留的 67 个脚本与全部测试对 `scripts/archive/` 的导入数为 0。
-- **Round 2–4 核心迭代（`6e2d573` → `8f416c5` → `ddfddb2`）**：依次落地 `src/skinguard/vlm_audit.py`（`contrastive_2m2b`、`vlm_anchored_skin_tone`、`softgate_alpha`、`grounded_brief_v3`）、`scripts/phase10_ddi_benchmark.py`（支持 `--cal-only`、`--eval-mode {holdout90, cv5_all651}`）、30 例病灶框裁剪消融与完整 651 例 5 折交叉验证。
+- **Round 2–4 核心迭代（`6e2d573` → `8f416c5` → `ddfddb2` → `e8be4b8`）**：依次落地 `src/skinguard/vlm_audit.py`（`contrastive_2m2b`、`vlm_anchored_skin_tone`、`softgate_alpha`、`grounded_brief_v3`）、`scripts/phase10_ddi_benchmark.py`（支持 `--cal-only`、`--eval-mode {holdout90, cv5_all651}`）、30 例病灶框裁剪消融与完整 651 例 5 折交叉验证。
+- **证据链组图与 Web 多模态看板**：新增 `scripts/plot_miccai_figures.py` 生成 3 张 300 DPI MICCAI/IEEE 风格组图；升级 `src/skinguard/api.py`（挂载 `/phase10_assets` 与只读端点 `GET /api/phase10`）、`web/index.html` 侧边栏入口与 `web/phase10.html`（核心指标卡、651 例对照表、组图切换标签页与 Top-18 Case-RAG 简报浏览器）。
 
 ### 6.2 校验结果与可复现 CLI 命令
-- **离线单元测试**：`150 passed, 4 skipped, 0 failed`（使用 `httpx.MockTransport` 覆盖对称 `top_logprobs`、单侧截断残差上界、缓存命中、RGBA 白底合成、ITA 计算、`softgate_alpha`、`grounded_brief_v3` 与 5 折互斥划分）。
+- **离线单元测试**：`151 passed, 4 skipped, 0 failed`（使用 `httpx.MockTransport` 与 FastAPI `TestClient` 覆盖对称 `top_logprobs`、单侧截断残差上界、缓存命中、RGBA 白底合成、ITA 计算、`softgate_alpha`、`grounded_brief_v3`、5 折互斥划分及 `GET /api/phase10` / `/static/phase10.html`）。
 - **密钥与只读数据边界**：`git grep` 确认全部 git 跟踪文件中 API Key 匹配数为 **0**；只读数据集 `ddi_data/` 无任何修改；`docs/` 下文档全部使用相对路径 `../phase10/...`，不含本地绝对路径链接。
 
 ```powershell
@@ -224,6 +231,9 @@ $env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_d
 
 # 4. 运行全量 651 例 5 折分层交叉验证（严格零泄漏，支持 cache.jsonl 断点续跑）
 $env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_ddi_benchmark.py --eval-mode cv5_all651 --rag-mode contrastive_2m2b
+
+# 5. 重新生成 3 张 MICCAI/IEEE 风格证据链组图
+& "E:\anaconda\envs\medsam2\python.exe" scripts/plot_miccai_figures.py
 ```
 
 ---
