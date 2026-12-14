@@ -30,11 +30,13 @@ SkinGuard 面向基层与临床初筛中“恶性病变漏诊”与“深肤色�
 
 ## 二、研究背景与问题定义
 
-### 2.1 临床漏诊与深肤色公平性鸿沟
-皮肤恶性肿瘤早期分诊对漏诊极其敏感。在基层门诊或消费级智能手机拍摄条件下，图像存在光照不均、尺度缺失和构图杂乱等问题，且现有公开皮肤科数据集长期偏重浅肤色样本。Daneshjou 等（2022）在 Stanford DDI（Diverse Dermatology Images，覆盖 Fitzpatrick I–VI 且全部经病理活检确认）上的评测表明，在浅肤色数据上表现良好的代表性模型跨库评测时 ROC-AUC 大幅下跌（DeepDerm 跌至 0.56，ModelDerm 跌至 0.65，HAM10000 模型为 0.67），在深肤色 `FST V–VI` 与少见病上的退化尤为明显。同时，盲目在初筛阈值之外扩大转诊会挤占有限的皮肤科专家复核名额，因此 SkinGuard 聚焦**“固定特异性（Spec≥80%）或固定复核名额（`K = ceil(0.2 × N_neg)`）下，尽可能捞回初始假阴性并缩小肤色组间敏感度差距”**这一实际分诊问题。
+### 2.1 临床漏诊、深肤色鸿沟与人机协作定位（Clinical Framing）
+皮肤恶性肿瘤早期分诊对漏诊极其敏感。在基层门诊或消费级智能手机拍摄条件下，图像存在光照不均、尺度缺失和构图杂乱等问题，且现有公开皮肤科数据集长期偏重浅肤色样本。Daneshjou 等（2022）在 Stanford DDI（Diverse Dermatology Images，覆盖 Fitzpatrick I–VI 且全部经病理活检确认）上的评测表明，在浅肤色数据上表现良好的代表性模型跨库评测时 ROC-AUC 大幅下跌（DeepDerm 跌至 0.56，ModelDerm 跌至 0.65，HAM10000 模型为 0.67），在深肤色 `FST V–VI` 与少见病上的退化尤为明显。Groh 等（2024, *Nature Medicine* 30:573–583）进一步指出，单纯提高 AI 的整体平均准确率，仍然会让浅肤色患者获益显著多于深肤色患者，群体间公平性鸿沟不会自动消失。
+
+另一方面，AI 在门诊中的角色必须是“互补辅助分诊与谨慎转诊”，而不是强制给出全覆盖决策。Tschandl 等（2020, *Nature Medicine* 26:1229–1234）通过随机临床实验警示，错误的 AI 建议会显著误导经验不足的基层医生做出误诊；*On the Limits of Selective AI Prediction*（2025, `arXiv:2508.07617v1`）同样实测发现，错误的 AI 预测会使临床医生诊断准确率从 66% 降至 56%，而引入“选择性拒答/转交人工”机制后，医生准确率回升至 64%，高阶护师更从 51% 回升至 66%。与此呼应，Dvijotham 等（2023, *Nature Medicine*）提出的互补转诊框架 CoDoC（Complementarity-driven Deferral to Clinical Workflow）在乳腺癌筛查中将假阳性降低 25%、节省医生 66% 工作量，并在跨未见临床医生时把敏感度再提升 +5.4%。上述四项临床人机协作证据直接确立了 SkinGuard 的系统定位：**在固定初筛特异性（`Spec≥80%`）的前提下开展二次多模态审计，并把跨模块分歧（`conflict_flag`）、高危阈值命中病例及深肤色/不确定边界病例明确送审人类医生复核出口**。
 
 ### 2.2 从 PAD-UFES-20（Phase 1–9）到 Stanford DDI（Phase 10）的演进
-项目早期（Phase 1–9）在智能手机皮肤病变数据集 PAD-UFES-20（2,298 张图像及患者结构化元数据）上完成了多模型初筛与大模型辅助重排预研。Phase 7–9 验证了一个关键规律：让语言模型直接输出离散分数会严重损伤排序质量，而改用局部多模态模型输出连续 `logprobs` 可缓解同分问题，但 PAD-UFES-20 本身深肤色样本极少（FIT V–VI 仅 10 例），难以严谨检验跨肤色公平性。因此 Phase 10 转向病理活检确认、覆盖 Fitzpatrick I–VI 三组均衡分布的 DDI 数据集（剔除已确认的 5 条重复与肤色冲突记录后共 651 例），在只读隔离的数据协议下系统重构视觉-语言融合流水线。
+项目早期（Phase 1–9）在智能手机皮肤病变数据集 PAD-UFES-20 上完成了多模型初筛与大模型辅助重排预研。Pacheco 等（2020, *Data in Brief*）发布的 PAD-UFES-20 共包含 1,373 例患者的 1,641 处皮损与 2,298 张智能手机照片，其中仅 58% 经过活检确诊，且附带丰富的患者结构化临床元数据；在此设定下，de Lima 与 Krohling（2022, `arXiv:2205.15442`）采用 MetaBlock 融合临床元数据使平衡准确率达到 0.771–0.800，而纯图像基线 AUROC 也已可达 0.934。由于 PAD-UFES-20 含有辅助元数据、病种分布较集中且深肤色样本极少（FIT V–VI 仅 10 例），虽然 Phase 7–9 已验证“纯文本离散打分损伤排序、连续 `logprobs` 可缓解同分”的规律，但仍不足以严谨检验无元数据、全活检条件下的跨肤色公平性与疑难病变鲁棒性。因此 Phase 10 转向无结构化临床元数据、100% 病理活检确认且 Fitzpatrick I–VI 三组均衡的 Stanford DDI 数据集（剔除已确认的 5 条重复与肤色冲突记录后共 651 例），在只读隔离的数据协议下系统重构视觉-语言融合流水线。
 
 ### 2.3 早期接入 LLM 导致负优化的四大根因
 复盘 Phase 7–9（PAD-UFES-20）与 Phase 10 Round 1（DDI 90 例留出集）的失败记录，直接接入大语言模型导致指标低于纯视觉基线的根因有四点：
@@ -92,7 +94,7 @@ flowchart TD
 
 ### 3.5 无泄漏肤色估计、`FairCal`、连续软门控与选择性路由
 - **无泄漏肤色估计（`VisionSkinToneEstimator`）**：在训练折上以 `[norm(vit_tta), norm(resnet_tta), ita_deg/50.0]` 训练三分类逻辑回归（5 折 OOF Macro-F1 选 `C=0.005`），输出离散预测 `est_skin_tone` 与连续深肤色概率 `p_dark = P(FST 56 | image)`。在 `cal-45` 上其准确率达 **0.7556**（Macro-F1 **0.7597**），显著高于同池 3 锚点多图法 `VLM_SkinTone_Anchored`（准确率 0.5778，Macro-F1 0.5872）与二者集成（0.6889 / 0.6891），因此全程选用纯视觉估计器，零额外 VLM 肤色 API 开销。
-- **经验贝叶斯收缩 `FairCal`**：借鉴 Salvador 等（2022）推理期无需敏感真值的后处理校准思想，按预测肤色 `est_skin_tone` 分组减去良性 80% 分位数偏移。在 `holdout90` 设置中结合 `train_561` OOF 先验与收缩后的 `cal-45` 偏移合成为 `eb_deltas`（`12`: +0.1123, `34`: -0.2913, `56`: +0.0549）；在 `cv5_all651` 中每折严格从另外 4 折 OOF 分数直接拟合组内良性 80% 分位数偏移。
+- **经验贝叶斯收缩 `FairCal`**：借鉴 Salvador 等（ICLR 2022, `arXiv:2106.03761`）推理期无需敏感真值的后处理校准思想，按预测肤色 `est_skin_tone` 分组减去良性 80% 分位数偏移。在 `holdout90` 设置中结合 `train_561` OOF 先验与收缩后的 `cal-45` 偏移合成为 `eb_deltas`（`12`: +0.1123, `34`: -0.2913, `56`: +0.0549）；在 `cv5_all651` 中每折严格从另外 4 折 OOF 分数直接拟合组内良性 80% 分位数偏移。
 - **连续软门控（`SoftGate_pDark`）**：以连续概率 `p_dark` 调节融合权重 `alpha = clip(a0 + gamma * p_dark, 0.05, 0.90)`，融合分 `s_raw = (1 - alpha) * z_num + alpha * z_vlm` 外接 1D Platt 校准。在 `cal-45` 5 折 OOF 上网格搜索锁定 `a0 = 0.50, gamma = 0.45`（`cal-45` OOF LogLoss 从固定融合的 0.4633 降至 **0.4558**，OOF AUROC 升至 **0.8289**）。
 - **选择性路由（`Selective_VLM_UncertainOrDark`）**：仅当 `est_skin_tone == "56"` 或 `|p_num - 0.5|` 落入训练折最不确定 30% 分位阈值内时才触发 `VLM_CaseRAG`，其余样本保留 `Numeric_Stack` 输出，在 651 例全集 5 折上节省 **50.08%** API 调用。
 
@@ -190,7 +192,7 @@ flowchart TD
 | 研究方向 | 代表文献与年份 | 实验口径 | 核心机制 | DDI 关键发现 / 报道指标 | 与 SkinGuard 的异同及对照 |
 |---|---|---|---|---|---|
 | **一、DDI 基准原文与跨库基线** | Daneshjou 等 (2022, *Science Advances*) | 跨库零样本评测 vs DDI 微调 | 提出 DDI（656 图，FST I–VI 活检确诊），评测 DeepDerm / ModelDerm / HAM10000 | 零样本 DDI ROC-AUC 跌至 **0.56**（DeepDerm）、**0.65**（ModelDerm）、**0.67**（HAM10000）；DDI 微调后弥合肤色差 | 证明仅靠浅肤色公开库跨库必掉点；SkinGuard 不重训图像主干，以同库 5 折验证轻量多模态融合达 **0.7841** |
-| **二、皮肤科公平性去偏与校准** | FairDisCo (ECCV-W 2022)、PatchAlign (MICCAI 2024)、PTFC (2026) | 同库微调 / 局部少样本重校准 | FairDisCo 解耦对比学习；PatchAlign 用图最优传输对齐文本；PTFC 局部每类 20 例重校准 | PatchAlign 较 FairDisCo 在 DDI 域内准确率 +4.2%、EOM +9.2%；PTFC 揭示跨库导致深肤色 AUROC ≤0.50（Dark-Skin Inversion），局部重拟合升至 0.88 | 我方验证了 DDI `FST 56` 中 54.2% 为蕈样肉芽肿这一病种偏移根因，并坚持推理期不用真值肤色标签的 `VisionSkinToneEstimator + FairCal` |
+| **二、皮肤科公平性去偏与校准** | FairDisCo (ECCV-W 2022)、PatchAlign (MICCAI 2024)、PTFC (Adusei 等, MICCAI 2026 FAIMI/BRIDGE/EPIMI, Paper ID 10)、FairCal (Salvador 等, ICLR 2022) | 同库微调 / 局部少样本与无真值后处理校准 | FairDisCo 解耦对比学习；PatchAlign 用图最优传输对齐文本；PTFC 局部每类 20 例重校准；FairCal 无需推理期敏感真值做组内校准 | PatchAlign 较 FairDisCo 在 DDI 域内准确率 +4.2%、EOM +9.2%；PTFC 揭示跨库导致深肤色 AUROC ≤0.50（Dark-Skin Inversion），局部重拟合升至 0.88 | 我方验证了 DDI `FST 56` 中 54.2% 为蕈样肉芽肿这一病种偏移根因，并坚持推理期不用真值肤色标签的 `VisionSkinToneEstimator + FairCal` |
 | **三、通用 MLLM 与 Agentic RAG** | GPT-4V / GPT-4o DDI 评测 (PMC 2024–2026)、TLP 概率校准、SkinMind (2026) | 零样本闭源 API / 知识图谱多轮 Agent | 直接提示词看图；TLP 取选项 softmax 概率；SkinMind 结合 1M+ 节点 KG 与 8 个图探针工具 | 零样本 GPT-4V/4o 呈高敏感低特异偏向，深肤色 `FST III–VI` 恶性敏感度下滑，注入 FST 提示无效；SkinMind 显著提升 VQA 准确率 | 我方复现了 `Qwen-3.8` 零样本在 `FST 56` 失效（AUROC 0.3789），改用**对比式 2恶+2良 Case-RAG + 对称 A/B `logprobs`**，将单模块 AUROC 拉至 0.7424–0.7823 |
 | **四、皮肤科专用底座与 PAD 重排** | Google Derm Foundation、MONET (2024)、PanDerm (2025)、DermLIP (2025)、DermFM-Zero (2026)、PAD-UFES-20 重排 | 10 万–400 万级域内预训练 / 冻结线性探针 | 百万级临床+皮肤镜图文对比预训练、概念检索、多模态元数据重排 | Google Derm Foundation 冻结嵌入接逻辑回归在 DDI 上报告 **AUROC 约 0.76**（precision 0.72, recall 0.58）；MONET/PanDerm/DermFM-Zero 主打概念审计与零样本泛化 | 我方纯通用冻结底座 `Numeric_Stack` 在 DDI 651 例 5 折达 **0.7558**（接近专用冻结底座 0.76），叠加对比 Case-RAG 后达 **0.7841**；两者底座可正交替换 |
 
@@ -213,10 +215,11 @@ flowchart TD
 ### 6.1 Phase 10 工程演进日志
 - **仓库资产清理（Stage 1，`2593d78`）**：基于 `1d8e152`（Phase 7–9 完整保留于 `origin/skinguard-phase4`）清理 15 份冗余过程文档、4 个打包残留文件与 17 个零引用死代码模块，并将 45 个历史脚本归档至 `scripts/archive/`，经 AST 扫描确认顶层保留的 67 个脚本与全部测试对 `scripts/archive/` 的导入数为 0。
 - **Round 2–4 核心迭代（`6e2d573` → `8f416c5` → `ddfddb2` → `e8be4b8`）**：依次落地 `src/skinguard/vlm_audit.py`（`contrastive_2m2b`、`vlm_anchored_skin_tone`、`softgate_alpha`、`grounded_brief_v3`）、`scripts/phase10_ddi_benchmark.py`（支持 `--cal-only`、`--eval-mode {holdout90, cv5_all651}`）、30 例病灶框裁剪消融与完整 651 例 5 折交叉验证。
-- **证据链组图与 Web 多模态看板**：新增 `scripts/plot_miccai_figures.py` 生成 3 张 300 DPI MICCAI/IEEE 风格组图；升级 `src/skinguard/api.py`（挂载 `/phase10_assets` 与只读端点 `GET /api/phase10`）、`web/index.html` 侧边栏入口与 `web/phase10.html`（核心指标卡、651 例对照表、组图切换标签页与 Top-18 Case-RAG 简报浏览器）。
+- **证据链组图与 Web 多模态看板（`7bb74cd` → `e4ad8aa`）**：新增 `scripts/plot_miccai_figures.py` 生成 3 张 300 DPI MICCAI/IEEE 风格组图；升级 `src/skinguard/api.py`（挂载 `/phase10_assets`、扩展 `GET /api/phase10` 返回 90 例协作链记录与送审计数，并新增 `POST /api/phase10/human_review` 与 `GET /api/phase10/human_review/export`）、`web/index.html` 侧边栏入口与 `web/phase10.html`（四步 Agent 协作追踪、送审人类复核出口、人工签核持久化与 CSV 导出，外加 651 例对照表与证据链组图切换）。
 
 ### 6.2 校验结果与可复现 CLI 命令
-- **离线单元测试**：`151 passed, 4 skipped, 0 failed`（使用 `httpx.MockTransport` 与 FastAPI `TestClient` 覆盖对称 `top_logprobs`、单侧截断残差上界、缓存命中、RGBA 白底合成、ITA 计算、`softgate_alpha`、`grounded_brief_v3`、5 折互斥划分及 `GET /api/phase10` / `/static/phase10.html`）。
+- **离线单元测试**：`151 passed, 4 skipped, 0 failed`（使用 `httpx.MockTransport` 与 FastAPI `TestClient` 覆盖对称 `top_logprobs`、单侧截断残差上界、缓存命中、RGBA 白底合成、ITA 计算、`softgate_alpha`、`grounded_brief_v3`、5 折互斥划分及 `GET /api/phase10`、`POST /api/phase10/human_review`、`GET /api/phase10/human_review/export` 与 `/static/phase10.html`）。
+- **Web 看板启动提醒**：请通过 `启动_SkinGuard.bat` 启动本地服务后访问 `http://127.0.0.1:8765/static/phase10.html`（不要直接以本地文件方式双击 HTML 打开，否则 `/api/phase10` 与静态资源无法加载）。
 - **密钥与只读数据边界**：`git grep` 确认全部 git 跟踪文件中 API Key 匹配数为 **0**；只读数据集 `ddi_data/` 无任何修改；`docs/` 下文档全部使用相对路径 `../phase10/...`，不含本地绝对路径链接。
 
 ```powershell
@@ -241,14 +244,19 @@ $env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_d
 ## 七、参考文献
 
 1. **Daneshjou R, Vodrahalli K, Novoa RA, et al.** Disparities in dermatology AI performance on a diverse, curated clinical image set. *Science Advances*. 2022;8(32):eabq6147. DOI: `10.1126/sciadv.abq6147`, PMCID: `PMC9374341`.
-2. **Pacheco AGC, Lima GR, Salomão AS, et al.** PAD-UFES-20: A skin lesion dataset composed of patient data and clinical images collected from smartphones. *Data in Brief*. 2020;32:106221. DOI: `10.1016/j.dib.2020.106221`.
-3. **Du S, Hers B, Bayasi N, Hamarneh G, Garbi R.** FairDisCo: Fairer AI in Dermatology via Disentanglement Contrastive Learning. *ECCV ISIC Workshop*. 2022 (LNCS 2023). `arXiv:2208.10013`.
-4. **Aayushman, Gaddey H, Mittal V, Chawla M, Gupta GR.** PatchAlign: Fair and Accurate Skin Disease Image Classification by Alignment with Clinical Labels. *MICCAI*. 2024. `arXiv:2409.04975`.
-5. **Adusei R, Bagyiereyele LA, Owusu-Agyemang K, Mensah Gyening RMO.** When Fairness Transfer Backfires: Dark-Skin Inversion in Dermatology Foundation Models and a Minimal In-Distribution Fix. *MICCAI Satellite Events (FAIMI Workshop)*. 2026. OpenReview: `yYhsCQx7Ro`.
-6. **Salvador T, Cairns S, Voleti V, Marshall N, Oberman AM.** FairCal: Fairness Calibration for Face Verification. *ICLR*. 2022. `arXiv:2106.03761`.
-7. **Kim C, Gadgil SU, DeGrave AJ, Omiye JA, Cai ZR, Daneshjou R, Lee SI.** Transparent medical image AI via an image-text foundation model grounded in medical literature (MONET). *Nature Medicine*. 2024;30:1154–1165. DOI: `10.1038/s41591-024-02887-x`.
-8. **Yan S, Ge Z, et al.** A multimodal vision foundation model for clinical dermatology (PanDerm). *Nature Medicine*. 2025. DOI: `10.1038/s41591-025-03747-y`.
-9. **Yan S, Ge Z, et al.** Derm1M & DermLIP: Million-scale vision-language dataset and CLIP foundation models aligned with clinical dermatology ontology. 2025. `arXiv:2503.14911`.
-10. **Yan S, Ge Z, et al.** DermFM-Zero: Zero-shot dermatology vision-language foundation model for clinical collaboration and concept discovery. 2026. `arXiv:2602.10624`.
-11. **Hao Y, et al.** SkinMind: Equipping Agentic RAG with Human-Inspired Graph Probing for Reliable Dermatology AI. 2026. `arXiv:2611.08935`.
-12. **Google Health / Derm Foundation Benchmark Evaluations.** Evaluating frozen dermatology embeddings and multimodal LLMs (GPT-4V / GPT-4o, Token-Level Probability calibration) on Stanford DDI across Fitzpatrick skin phototypes. *medRxiv / PMC* (2024–2026).
+2. **Groh M, Badri O, Daneshjou R, Koochek A, Harris C, Soenksen LR, Doraiswamy PM, Picard R.** Deep learning-aided decision support for diagnosis of skin disease across skin tones. *Nature Medicine*. 2024;30:573–583.
+3. **Dvijotham K, Winkens J, Barsbey M, et al.** Enhancing the reliability and accuracy of AI-enabled diagnosis via complementarity-driven deferral to clinicians (CoDoC). *Nature Medicine*. 2023.
+4. **Tschandl P, Rinner C, Apalla Z, et al.** Human–computer collaboration for skin cancer recognition. *Nature Medicine*. 2020;26:1229–1234.
+5. **（作者待核对原预印本）.** On the Limits of Selective AI Prediction: Clinical Impact of Wrong Predictions and Selective Deferral. 2025. `arXiv:2508.07617v1`.
+6. **Pacheco AGC, Lima GR, Salomão AS, et al.** PAD-UFES-20: A skin lesion dataset composed of patient data and clinical images collected from smartphones (1,373 patients, 1,641 lesions, 2,298 clinical images). *Data in Brief*. 2020;32:106221. DOI: `10.1016/j.dib.2020.106221`.
+7. **de Lima LM, Krohling RA.** Exploring Metadata Fusion with MetaBlock for Skin Cancer Classification on PAD-UFES-20. 2022. `arXiv:2205.15442`.
+8. **Du S, Hers B, Bayasi N, Hamarneh G, Garbi R.** FairDisCo: Fairer AI in Dermatology via Disentanglement Contrastive Learning. *ECCV ISIC Workshop*. 2022 (LNCS 2023). `arXiv:2208.10013`.
+9. **Aayushman, Gaddey H, Mittal V, Chawla M, Gupta GR.** PatchAlign: Fair and Accurate Skin Disease Image Classification by Alignment with Clinical Labels. *MICCAI*. 2024. `arXiv:2409.04975`.
+10. **Adusei R, Bagyiereyele LA, Owusu-Agyemang K, Mensah Gyening RMO.** When Fairness Transfer Backfires: Dark-Skin Inversion in Dermatology Foundation Models and a Minimal In-Distribution Fix. *MICCAI 2026 Satellite Events (FAIMI / BRIDGE / EPIMI)*, Paper ID 10. 2026. OpenReview: `yYhsCQx7Ro`.
+11. **Salvador T, Cairns S, Voleti V, Marshall N, Oberman AM.** FairCal: Fairness Calibration for Face Verification. *ICLR*. 2022. `arXiv:2106.03761`.
+12. **Kim C, Gadgil SU, DeGrave AJ, Omiye JA, Cai ZR, Daneshjou R, Lee SI.** Transparent medical image AI via an image-text foundation model grounded in medical literature (MONET). *Nature Medicine*. 2024;30:1154–1165. DOI: `10.1038/s41591-024-02887-x`.
+13. **Yan S, Ge Z, et al.** A multimodal vision foundation model for clinical dermatology (PanDerm). *Nature Medicine*. 2025. DOI: `10.1038/s41591-025-03747-y`.
+14. **Yan S, Ge Z, et al.** Derm1M & DermLIP: Million-scale vision-language dataset and CLIP foundation models aligned with clinical dermatology ontology. 2025. `arXiv:2503.14911`.
+15. **Yan S, Ge Z, et al.** DermFM-Zero: Zero-shot dermatology vision-language foundation model for clinical collaboration and concept discovery. 2026. `arXiv:2602.10624`.
+16. **Hao Y, et al.** SkinMind: Equipping Agentic RAG with Human-Inspired Graph Probing for Reliable Dermatology AI. 2026. `arXiv:2611.08935`.
+17. **Google Health / Derm Foundation Benchmark Evaluations.** Evaluating frozen dermatology embeddings and multimodal LLMs (GPT-4V / GPT-4o, Token-Level Probability calibration) on Stanford DDI across Fitzpatrick skin phototypes. *medRxiv / PMC* (2024–2026).
