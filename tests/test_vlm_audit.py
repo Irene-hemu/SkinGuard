@@ -406,10 +406,40 @@ def test_phase10_api_and_static_page(tmp_path):
     payload = api_resp.json()
     assert payload["ok"] is True
     data = payload["data"]
-    for key in ("cv5_summary", "cv5_skin_tone_breakdown", "cv5_diagnostics", "ddi_benchmark_summary", "top_k_audit_samples", "figures"):
+    for key in (
+        "cv5_summary", "cv5_skin_tone_breakdown", "cv5_diagnostics",
+        "ddi_benchmark_summary", "top_k_audit_samples", "cases",
+        "human_review_counts", "figures",
+    ):
         assert key in data
     assert len(data["cv5_summary"]) >= 10
+    assert len(data["cases"]) == 90
+    assert data["human_review_counts"]["total_cases"] == 90
+    assert data["human_review_counts"]["required_total"] > 0
     assert any(u.endswith("fig1_roc_pr_bootstrap.png") for u in data["figures"])
+
+    first_req = next(c for c in data["cases"] if c["human_review_required"])
+    post_resp = client.post(
+        "/api/phase10/human_review",
+        json={"ddi_id": first_req["ddi_id"], "decision": "refer_biopsy", "note": "Clinical biopsy advised"},
+    )
+    assert post_resp.status_code == 200
+    assert post_resp.json()["data"]["decision"] == "refer_biopsy"
+
+    after_resp = client.get("/api/phase10")
+    assert after_resp.status_code == 200
+    after_data = after_resp.json()["data"]
+    assert after_data["human_review_counts"]["reviewed_count"] >= 1
+    updated_case = next(c for c in after_data["cases"] if c["ddi_id"] == first_req["ddi_id"])
+    assert updated_case["human_review"]["decision"] == "refer_biopsy"
+    assert updated_case["human_review"]["note"] == "Clinical biopsy advised"
+
+    exp_resp = client.get("/api/phase10/human_review/export")
+    assert exp_resp.status_code == 200
+    assert "text/csv" in exp_resp.headers["content-type"]
+    assert "skinguard_human_review_queue.csv" in exp_resp.headers["content-disposition"]
+    assert str(first_req["ddi_id"]) in exp_resp.text
+    assert "refer_biopsy" in exp_resp.text
 
     page_resp = client.get("/static/phase10.html")
     assert page_resp.status_code == 200

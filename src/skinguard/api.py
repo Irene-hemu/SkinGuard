@@ -4,6 +4,7 @@ import io
 import json
 import os
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -44,6 +45,119 @@ class RunInput(BaseModel):
     split: str = "policy_validation"
     phase: int = 1
     dataset: str = "pad"
+
+
+HUMAN_REVIEW_DECISIONS = {"pending", "refer_biopsy", "observe", "recheck"}
+
+
+class HumanReviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ddi_id: int
+    decision: str
+    note: str = Field("", max_length=1000)
+
+
+def _read_csv_rows(path: Path):
+    if not path.is_file():
+        return []
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _read_json_obj(path: Path, default):
+    if not path.is_file():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _build_phase10_cases(p10: Path, store_root: Path):
+    ddi_summary = _read_csv_rows(p10 / "ddi_benchmark_summary.csv")
+    top_k_samples = _read_json_obj(p10 / "top_k_audit_samples.json", [])
+    pred_rows = _read_csv_rows(p10 / "ddi_test_predictions.csv")
+    hr_path = store_root / "phase10_human_review.json"
+    hr_store = _read_json_obj(hr_path, {})
+
+    thresh_spec80 = 0.0
+    for row in ddi_summary:
+        if row.get("arm") == "Fusion_Num_VLM_FairCal":
+            thresh_spec80 = float(row["thresh_spec80"])
+            break
+
+    top_k_map = {int(item["ddi_id"]): item for item in top_k_samples}
+    cases = []
+    for row in pred_rows:
+        ddi_id = int(row["DDI_ID"])
+        top_item = top_k_map.get(ddi_id)
+        brief = top_item.get("brief") if top_item else None
+        conflict_flag = bool(brief and brief.get("conflict_flag"))
+        selective_triggered = row["selective_triggered"] == "True"
+        est_skin_tone = str(row["est_skin_tone"])
+        score_faircal = float(row["score_Fusion_Num_VLM_FairCal"])
+        in_top_k = top_item is not None
+        high_risk_spec80 = score_faircal >= thresh_spec80
+
+        reasons = []
+        if in_top_k:
+            reasons.append("Top-18 高危入列")
+        if conflict_flag:
+            reasons.append("跨模块分歧 (conflict_flag)")
+        if high_risk_spec80:
+            reasons.append("高危阈值命中 (Spec≥80%)")
+        if selective_triggered or est_skin_tone == "56":
+            reasons.append("深肤色/不确定边界路由")
+
+        saved_hr = hr_store.get(str(ddi_id), {"decision": "pending", "note": "", "updated_at": ""})
+        cases.append({
+            "ddi_id": ddi_id,
+            "ddi_file": row["DDI_file"],
+            "true_malignant": row["malignant"] == "True",
+            "true_skin_tone": str(row["skin_tone"]),
+            "disease": row["disease"],
+            "auto_ita": str(row["auto_ita"]),
+            "prob_resnet_raw": round(float(row["prob_ResNet50_Raw_P0"]), 4),
+            "prob_vit_raw": round(float(row["prob_ViT_Raw_P0"]), 4),
+            "prob_resnet_tta": round(float(row["prob_ResNet50_TTA_Bal"]), 4),
+            "prob_vit_tta": round(float(row["prob_ViT_TTA_Bal"]), 4),
+            "score_numeric_stack": round(float(row["score_Numeric_Stack"]), 4),
+            "prob_numeric_stack": round(float(row["prob_Numeric_Stack"]), 4),
+            "est_skin_tone": est_skin_tone,
+            "p_dark": round(float(row["p_dark"]), 4),
+            "alpha_vlm": round(float(row["alpha_vlm"]), 4),
+            "selective_triggered": selective_triggered,
+            "score_vlm_zeroshot": round(float(row["score_VLM_ZeroShot_Crop"]), 4),
+            "prob_vlm_zeroshot": round(float(row["prob_VLM_ZeroShot_Crop"]), 4),
+            "score_vlm_caserag": round(float(row["score_VLM_CaseRAG"]), 4),
+            "prob_vlm_caserag": round(float(row["prob_VLM_CaseRAG"]), 4),
+            "prob_fusion_num_vlm": round(float(row["prob_Fusion_Num_VLM"]), 4),
+            "score_fusion_num_vlm_faircal": round(score_faircal, 4),
+            "prob_fusion_num_vlm_faircal": round(float(row["prob_Fusion_Num_VLM_FairCal"]), 4),
+            "prob_softgate_pdark": round(float(row["prob_Fusion_SoftGate_pDark"]), 4),
+            "top_k_rank": top_item["rank"] if top_item else None,
+            "similar_cases": top_item["similar_cases"] if top_item else [],
+            "brief": brief,
+            "conflict_flag": conflict_flag,
+            "in_top_k": in_top_k,
+            "high_risk_spec80": high_risk_spec80,
+            "human_review_reasons": reasons,
+            "human_review_required": len(reasons) > 0,
+            "human_review": {
+                "decision": saved_hr.get("decision", "pending"),
+                "note": saved_hr.get("note", ""),
+                "updated_at": saved_hr.get("updated_at", ""),
+            },
+        })
+
+    cases.sort(key=lambda c: (-c["prob_fusion_num_vlm_faircal"], c["ddi_id"]))
+    counts = {
+        "total_cases": len(cases),
+        "required_total": sum(1 for c in cases if c["human_review_required"]),
+        "high_risk_spec80": sum(1 for c in cases if c["high_risk_spec80"]),
+        "top_k_count": sum(1 for c in cases if c["in_top_k"]),
+        "conflict_count": sum(1 for c in cases if c["conflict_flag"]),
+        "reviewed_count": sum(1 for c in cases if c["human_review_required"] and c["human_review"]["decision"] != "pending"),
+        "pending_count": sum(1 for c in cases if c["human_review_required"] and c["human_review"]["decision"] == "pending"),
+    }
+    return ddi_summary, top_k_samples, cases, counts
 
 
 def create_app(root=None):
@@ -93,32 +207,15 @@ def create_app(root=None):
     @app.get("/api/phase10")
     def phase10_overview():
         p10 = PROJECT / "phase10"
-
-        def read_csv_rows(name):
-            path = p10 / name
-            if not path.is_file():
-                return []
-            with path.open(newline="", encoding="utf-8") as handle:
-                return list(csv.DictReader(handle))
-
-        def read_json_obj(name, default):
-            path = p10 / name
-            if not path.is_file():
-                return default
-            return json.loads(path.read_text(encoding="utf-8"))
-
-        cv5_summary = read_csv_rows("cv5_651_summary.csv")
-        cv5_breakdown = read_csv_rows("cv5_651_skin_tone_breakdown.csv")
-        cv5_diag = read_json_obj("cv5_651_diagnostics.json", {})
-        ddi_summary = read_csv_rows("ddi_benchmark_summary.csv")
-        top_k_samples = read_json_obj("top_k_audit_samples.json", [])
+        cv5_summary = _read_csv_rows(p10 / "cv5_651_summary.csv")
+        cv5_breakdown = _read_csv_rows(p10 / "cv5_651_skin_tone_breakdown.csv")
+        cv5_diag = _read_json_obj(p10 / "cv5_651_diagnostics.json", {})
+        ddi_summary, top_k_samples, cases, hr_counts = _build_phase10_cases(p10, store.root)
 
         # Compute exact Acc@Spec80 (overall and per-skin-tone) from cv5_651_predictions.csv
         acc_by_arm = {}
-        pred_path = p10 / "cv5_651_predictions.csv"
-        if pred_path.is_file() and cv5_summary:
-            with pred_path.open(newline="", encoding="utf-8") as handle:
-                pred_rows = list(csv.DictReader(handle))
+        pred_rows = _read_csv_rows(p10 / "cv5_651_predictions.csv")
+        if pred_rows and cv5_summary:
             y_all = [1 if r["malignant"] == "True" else 0 for r in pred_rows]
             tones = [str(r["skin_tone"]) for r in pred_rows]
             for srow in cv5_summary:
@@ -171,8 +268,55 @@ def create_app(root=None):
             "cv5_diagnostics": cv5_diag,
             "ddi_benchmark_summary": ddi_summary,
             "top_k_audit_samples": top_k_samples,
+            "cases": cases,
+            "human_review_counts": hr_counts,
             "figures": figures,
         })
+
+    @app.post("/api/phase10/human_review")
+    def save_phase10_human_review(body: HumanReviewInput):
+        if body.decision not in HUMAN_REVIEW_DECISIONS:
+            raise Problem("INVALID_REQUEST", "无效复核结论", 422)
+        store.root.mkdir(parents=True, exist_ok=True)
+        hr_path = store.root / "phase10_human_review.json"
+        hr_store = _read_json_obj(hr_path, {})
+        entry = {
+            "ddi_id": int(body.ddi_id),
+            "decision": body.decision,
+            "note": body.note.strip(),
+            "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        hr_store[str(body.ddi_id)] = entry
+        hr_path.write_text(json.dumps(hr_store, ensure_ascii=False, indent=2), encoding="utf-8")
+        return ok(entry)
+
+    @app.get("/api/phase10/human_review/export")
+    def export_phase10_human_review():
+        _, _, cases, _ = _build_phase10_cases(PROJECT / "phase10", store.root)
+        queue = [c for c in cases if c["human_review_required"]]
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            "DDI_ID", "DDI_file", "disease", "est_skin_tone", "p_dark",
+            "prob_ResNet50_Raw", "prob_ViT_Raw", "prob_Numeric_Stack",
+            "score_VLM_ZeroShot", "score_VLM_CaseRAG", "prob_Fusion_Num_VLM_FairCal",
+            "prob_SoftGate_pDark", "alpha_vlm", "selective_triggered", "conflict_flag",
+            "human_review_reasons", "decision", "note", "updated_at",
+        ])
+        for c in queue:
+            hr = c["human_review"]
+            writer.writerow([
+                c["ddi_id"], c["ddi_file"], c["disease"], c["est_skin_tone"], c["p_dark"],
+                c["prob_resnet_raw"], c["prob_vit_raw"], c["prob_numeric_stack"],
+                c["score_vlm_zeroshot"], c["score_vlm_caserag"], c["prob_fusion_num_vlm_faircal"],
+                c["prob_softgate_pdark"], c["alpha_vlm"], c["selective_triggered"], c["conflict_flag"],
+                "; ".join(c["human_review_reasons"]), hr["decision"], hr["note"], hr["updated_at"],
+            ])
+        return Response(
+            content=buf.getvalue().encode("utf-8-sig"),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="skinguard_human_review_queue.csv"'},
+        )
 
     @app.get("/api/experiment")
     def experiment_results():
