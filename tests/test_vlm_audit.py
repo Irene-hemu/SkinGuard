@@ -3,9 +3,12 @@ import base64
 import io
 import json
 import math
+import sys
+from pathlib import Path
 
 import httpx
 import numpy as np
+import pandas as pd
 import pytest
 from PIL import Image
 
@@ -362,3 +365,32 @@ def test_vlm_grounded_brief_with_tool_profile_and_cache(configured, monkeypatch,
     )
     assert out2 == out
     assert len(seen) == 1
+
+
+def test_cv5_splits_non_overlapping_and_stratified():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import phase10_ddi_benchmark as bench
+
+    rows = []
+    did = 1
+    for tone, mal, n in [("12", 0, 159), ("12", 1, 45), ("34", 0, 167), ("34", 1, 73), ("56", 0, 159), ("56", 1, 48)]:
+        for _ in range(n):
+            rows.append({"DDI_ID": did, "skin_str": tone, "y": mal})
+            did += 1
+    df = pd.DataFrame(rows)
+    folds = bench.build_cv5_splits(df, seed=42)
+    assert len(folds) == 5
+
+    all_te = []
+    for tr_idx, te_idx in folds:
+        tr_set = set(tr_idx.tolist())
+        te_set = set(te_idx.tolist())
+        assert tr_set.isdisjoint(te_set)
+        assert len(tr_set) + len(te_set) == 651
+        all_te.extend(te_idx.tolist())
+        # Every stratum appears in every test fold
+        sub = df.iloc[te_idx]
+        assert set(sub["skin_str"]) == {"12", "34", "56"}
+        assert set(sub["y"]) == {0, 1}
+    assert len(all_te) == 651
+    assert set(all_te) == set(range(651))

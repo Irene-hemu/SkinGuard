@@ -1,0 +1,98 @@
+{
+  "eval_mode": "cv5_all651",
+  "n": 651,
+  "malignant": 166,
+  "rag_mode": "contrastive_2m2b",
+  "prompt_ver": "vlm_caserag_v1",
+  "clinical_hint": true,
+  "softgate_params": {
+    "a0": 0.5,
+    "gamma": 0.45
+  },
+  "est_skin_tone_651_acc": 0.6498,
+  "est_skin_tone_651_macro_f1": 0.6549,
+  "caserag_ab_swap_corr_651": 0.8014,
+  "selective_routing": {
+    "triggered_count": 325,
+    "triggered_rate": 0.4992,
+    "api_calls": 650,
+    "api_savings_vs_full_caserag": 0.5008
+  },
+  "paired_bootstrap_2000": {
+    "VLM_CaseRAG_vs_Numeric_Stack_kNN": {
+      "n_valid_boot": 2000,
+      "auroc_delta_obs": -0.0179,
+      "auroc_delta_ci95": [
+        -0.0687,
+        0.0338
+      ],
+      "auroc_win_rate": 0.242,
+      "auprc_delta_obs": 0.0014,
+      "auprc_delta_ci95": [
+        -0.0781,
+        0.076
+      ],
+      "auprc_win_rate": 0.4895
+    },
+    "Fusion_Num_VLM_vs_Numeric_Stack": {
+      "n_valid_boot": 2000,
+      "auroc_delta_obs": 0.0284,
+      "auroc_delta_ci95": [
+        0.0003,
+        0.0559
+      ],
+      "auroc_win_rate": 0.9765,
+      "auprc_delta_obs": 0.0569,
+      "auprc_delta_ci95": [
+        0.0216,
+        0.0918
+      ],
+      "auprc_win_rate": 0.999
+    },
+    "Fusion_SoftGate_pDark_vs_Numeric_Stack": {
+      "n_valid_boot": 2000,
+      "auroc_delta_obs": 0.0265,
+      "auroc_delta_ci95": [
+        -0.0069,
+        0.0614
+      ],
+      "auroc_win_rate": 0.934,
+      "auprc_delta_obs": 0.0708,
+      "auprc_delta_ci95": [
+        0.0108,
+        0.1212
+      ],
+      "auprc_win_rate": 0.9915
+    },
+    "Fusion_SoftGate_pDark_vs_ViT_Raw_P0": {
+      "n_valid_boot": 2000,
+      "auroc_delta_obs": 0.0528,
+      "auroc_delta_ci95": [
+        0.0148,
+        0.0911
+      ],
+      "auroc_win_rate": 0.9985,
+      "auprc_delta_obs": 0.1074,
+      "auprc_delta_ci95": [
+        0.0458,
+        0.1608
+      ],
+      "auprc_win_rate": 1.0
+    },
+    "Fusion_SoftGate_pDark_vs_Fusion_Num_VLM": {
+      "n_valid_boot": 2000,
+      "auroc_delta_obs": -0.0019,
+      "auroc_delta_ci95": [
+        -0.0135,
+        0.0096
+      ],
+      "auroc_win_rate": 0.399,
+      "auprc_delta_obs": 0.0139,
+      "auprc_delta_ci95": [
+        -0.0229,
+        0.0467
+      ],
+      "auprc_win_rate": 0.755
+    }
+  }
+}

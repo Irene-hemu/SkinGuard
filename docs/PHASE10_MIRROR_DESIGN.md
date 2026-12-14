@@ -34,4 +34,12 @@ $env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_d
 
 # 3. 锁定参数运行完整 90 例盲测 Benchmark
 $env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_ddi_benchmark.py --rag-mode contrastive_2m2b
+
+# 4. 运行全量 651 例 5 折分层交叉验证（严格零泄漏，约 1302 次 VLM 调用，支持断点续跑）
+$env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" scripts/phase10_ddi_benchmark.py --eval-mode cv5_all651 --rag-mode contrastive_2m2b
 ```
+
+### 全量 651 例 5 折零泄漏规范 (`--eval-mode cv5_all651`)
+- 按 `skin_tone × malignant` 对全部 651 例干净 DDI 数据做 `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`；
+- 第一阶段：每折仅用 ~521 例 `fold_train` 拟合视觉基线、`Numeric_Stack`、`Numeric_Stack_kNN`（`k=4`）与 `VisionSkinToneEstimator`，再从 `fold_train` 检索 `contrastive_2m2b` 参考图对 ~130 例 `fold_test` 调用 `vlm_caserag_logodds_score`（强制断言 `query_id not in retrieved_ids`，限流退避 `sleep_s=2.2` 且实时落盘 `cache.jsonl`）；
+- 第二阶段：同一 5 折划分下，每折仅用另外 4 折 OOF 分数拟合 Platt 1D 校准、`Fusion_Num_VLM`、`Fusion_SoftGate_pDark`（锁定 `a0=0.50, gamma=0.45`）及 `FairCal` 组偏移（`est_skin_tone` 良性 80% 分位数），输出 `phase10/cv5_651_{summary.csv,skin_tone_breakdown.csv,predictions.csv,diagnostics.json,comparison.png}`。

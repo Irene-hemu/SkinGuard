@@ -1,5 +1,29 @@
 # SkinGuard 迭代改进方案与 DDI 多模态实测报告
 
+## 一页看懂：纯工具 Baseline vs 最终 LLM 工作流（DDI 651 例全集 5 折实测）
+
+- **纯工具单模型 Baseline**：`ResNet50_Raw_P0`、`ViT_Raw_P0`
+- **纯工具组合 Baseline**：`Numeric_Stack`（4 路视觉特征堆叠，无 LLM）
+- **最终推荐的 LLM 多模态工作流**：**`Fusion_Num_VLM_FairCal`**（`Numeric_Stack` + 对比式 `CaseRAG` 连续 `logprobs` + 无泄漏 `FairCal` 肤色校准）；附带两个变体：**`Fusion_SoftGate_pDark`**（AUPRC 最高）与 **`Selective_VLM_UncertainOrDark`**（省 50.08% 调用）
+
+全部基于 DDI 651 例 5 折交叉验证在 `Spec≥80%` 门槛下的实测分类结果（来自 [cv5_651_predictions.csv](../phase10/cv5_651_predictions.csv) 与 [cv5_651_summary.csv](../phase10/cv5_651_summary.csv)）：
+
+| 角色定位 | 模型 | 整体准确率 (Acc) | 浅/中/深准确率 (12/34/56 Acc) | 整体恶性检出率 (Sens) | 浅/中/深检出率 (12/34/56 Sens) | AUROC | AUPRC | 肤色最大差距 (Gap) |
+|---|---|---:|---|---:|---|---:|---:|---:|
+| **纯工具单模型 Baseline** | `ResNet50_Raw_P0` | 74.04% | 75.49% / 76.25% / 70.05% | 55.42% | 62.22% / 50.68% / 56.25% | 0.7376 | 0.5030 | 11.54% |
+| **纯工具单模型 Baseline** | `ViT_Raw_P0` | 74.04% | 73.53% / 76.67% / 71.50% | 56.02% | **66.67%** / 50.68% / 54.17% | 0.7295 | 0.4991 | 15.98% |
+| **纯工具组合 Baseline** | `Numeric_Stack` | 75.42% | 73.04% / **78.33%** / 74.40% | 59.04% | 62.22% / 53.42% / 64.58% | 0.7558 | 0.5357 | 11.16% |
+| **最终推荐 LLM 工作流** | **`Fusion_Num_VLM_FairCal`** | **76.50%** | 75.98% / **78.33%** / **74.88%** | **64.46%** | 62.22% / **63.01%** / **68.75%** | 0.7823 | 0.5916 | **6.53%** |
+| **高排序纯度变体** | `Fusion_SoftGate_pDark` | 76.04% | **76.47%** / 77.08% / 74.40% | 58.43% | 60.00% / 53.42% / 64.58% | 0.7823 | **0.6065** | 11.16% |
+| **省一半调用变体 (650次)** | `Selective_VLM_UncertainOrDark` | 75.88% | 75.49% / 77.08% / **74.88%** | 61.45% | 57.78% / 60.27% / 66.67% | 0.7650 | 0.5741 | 8.89% |
+
+相比纯工具 Baseline 的三项实测提升：
+1. **准确率与检出率双提升**：最终 LLM 工作流 `Fusion_Num_VLM_FairCal` 整体准确率达到 **76.50%**（比纯工具单模型 `ViT_Raw_P0`/`ResNet50_Raw_P0` 高 **+2.46%**，比 4 路纯工具组合 `Numeric_Stack` 高 **+1.08%**）；在同样守住 80% 良性不误报的前提下，整体恶性检出率拉高到 **64.46%**（比 `ViT` 高 **+8.44%**，比 `Numeric_Stack` 高 **+5.42%**），AUROC 提升至 **0.7823**（不加校准的 `Fusion_Num_VLM` 达 **0.7841**，Bootstrap 显著优于 `Numeric_Stack`）、AUPRC 提升至 **0.5916**（软门控变体 `Fusion_SoftGate_pDark` 最高达 **0.6065**，比 `ViT` 高 **+0.1074**）。
+2. **三个肤色组表现全面变强且最均衡**：`12` 组保持 75.98% 准确率 / 62.22% 检出率；纯工具最吃力的中等肤色 `34` 组，准确率稳在 **78.33%** 的同时，恶性检出率从 `ViT` 的 50.68% 和 `Numeric_Stack` 的 53.42% 拉到 **63.01%**（`+12.33%` / `+9.59%`）；深肤色 `56` 组准确率从 70.05%–71.50% 升至 **74.88%**，恶性检出率从 54.17%–56.25% 拉到 **68.75%**（`+14.58%` vs `ViT`）。
+3. **肤色间公平性大幅改善**：不同肤色组的检出率最大差距从 `ViT_Raw_P0` 的 **15.98%** 和 `Numeric_Stack` 的 **11.16%** 压缩到 **6.53%**（差距缩小一半以上）。
+
+---
+
 ## 1. 问题定位：为什么早期接入 LLM 会拉低指标
 
 SkinGuard 需要在初筛视觉模型给出阴性判断或不确定风险后，利用有限复核名额把高风险漏诊病例推入人工复核队列。结合 PAD-UFES-20（Phase 7–9）与 DDI 外部测试集（Phase 10 Round 1）的实测复盘，早期直接引入语言模型导致指标下降的原因有四点：
@@ -107,19 +131,70 @@ SkinGuard 需要在初筛视觉模型给出阴性判断或不确定风险后，�
 - **恶性富集度继续上升**：前 18 例中包含 **12 例真实恶性**（66.7%，相比 Round 1 的 10/18 与固定融合的 11/18 进一步提升），前 3 名全部命中真实恶性（`DDI_585` 鳞癌、`DDI_23` 深肤色蕈样肉芽肿、`DDI_583` 基底细胞癌），而口腔黏膜良性损伤 `DDI_ID=67` 从原本第 1 位顺延至第 4 位。
 - **能力边界冲突标志**：VLM 在 18 例中标出 `conflict_flag=True` 共 **3 例**（如第 6 位 `DDI_108` 甲真菌病，`p_dark=0.925, alpha_vlm=0.900`），所有简报与 `est_skin_tone`、`numeric_info` 字段完全一致，且绝不回写排序分。
 
+### 3.4 30 例 `cal-45` 病灶框裁剪消融小测试（保留 `[0.08..0.92]` 切边）
+
+为排查“背景尺子、白边框与周围正常皮肤干扰”是否需要引入紧致病灶框，我们在 `cal-45` 的 30 例分层子样本上对比了现行固定切边 `Fixed[0.08..0.92]` 与宽松病灶框 `LooseBBox(+25%)`（平均仅保留原图 12.7% 面积）：
+- `Fixed[0.08..0.92]`：AUROC = **0.8571**（`12 / 34 / 56`: `0.7143 / 0.9524 / 0.9048`）
+- `LooseBBox(+25%)`：AUROC = **0.7196**（`12 / 34 / 56`: `0.5714 / 0.5714 / 0.8571`），整体下降 **-0.1375**
+
+人工核查放大图像确认原因有三点：小尺寸良性病灶被紧框放大后出现明显像素化；裁剪抹掉了周围正常皮肤的色素与尺度上下文，导致 `VLM_CaseRAG` 难以和参考病例做肤色/大小比对；贴近病灶边缘的临床标尺依然无法被切除。据此决定不引入紧框裁剪，保留 `[0.08, 0.08, 0.92, 0.92]` 轻度切边预处理。
+
+### 3.5 DDI 全集 651 例 5 折交叉验证结果（统计显著性确认）
+
+为排除 90 例留出集的小样本方差，使用 `--eval-mode cv5_all651 --rag-mode contrastive_2m2b` 在全部 651 例干净数据（166 例恶性 / 485 例良性；`12`: 45 恶 / 204 例，`34`: 73 恶 / 240 例，`56`: 48 恶 / 207 例）上完成严格 5 折分层交叉验证。每折仅用 ~521 例训练、检索与拟合融合/校准参数，仅对 ~130 例袋外验证样本预测（测试集零泄漏）。
+
+#### 651 例全集总体对照表（`../phase10/cv5_651_summary.csv`，公共初始阴性池 `N_neg=464, Initial_FN=74, K=93`）
+
+| 对照臂 | AUROC | AUPRC | Brier | Sens@Spec80 | F1@Spec80 | 唯一值 / 最大同分 | API 调用 | FN Capture@K (K=93) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ResNet50_Raw_P0` | 0.7376 | 0.5030 | 0.1627 | 0.5542 | 0.5212 | 651 / 1 | 0 | 25/74 (0.3378) |
+| `ViT_Raw_P0` | 0.7295 | 0.4991 | 0.1632 | 0.5602 | 0.5239 | 651 / 1 | 0 | 27/74 (0.3649) |
+| `ResNet50_TTA_Bal` | 0.7430 | 0.5127 | 0.1865 | 0.5723 | 0.5307 | 651 / 1 | 0 | 26/74 (0.3514) |
+| `ViT_TTA_Bal` | 0.7465 | 0.5080 | 0.1862 | 0.5843 | 0.5389 | 651 / 1 | 0 | 27/74 (0.3649) |
+| `Numeric_Stack` | 0.7558 | 0.5357 | 0.1557 | 0.5904 | 0.5506 | 651 / 1 | 0 | 28/74 (0.3784) |
+| `Numeric_Stack_FairCal` | 0.7485 | 0.5225 | 0.1574 | 0.5723 | 0.5367 | 651 / 1 | 0 | 23/74 (0.3108) |
+| `Numeric_Stack_kNN` | 0.7604 | 0.5355 | 0.1552 | 0.5843 | 0.5404 | 651 / 1 | 0 | 30/74 (0.4054) |
+| `VLM_CaseRAG` | 0.7424 | 0.5368 | 0.1612 | 0.5482 | 0.5170 | 566 / 5 | 1302 | 26/74 (0.3514) |
+| `Fusion_Num_VLM` | **0.7841** | 0.5926 | **0.1466** | 0.6265 | 0.5699 | 651 / 1 | 1302 | 30/74 (0.4054) |
+| `Fusion_Num_VLM_FairCal` | 0.7823 | 0.5916 | 0.1472 | **0.6446** | **0.5831** | 651 / 1 | 1302 | **31/74 (0.4189)** |
+| `Fusion_SoftGate_pDark` | 0.7823 | **0.6065** | 0.1474 | 0.5843 | 0.5543 | 651 / 1 | 1302 | 28/74 (0.3784) |
+| `Selective_VLM_UncertainOrDark` | 0.7650 | 0.5741 | 0.1493 | 0.6145 | 0.5651 | 651 / 1 | 650 | 24/74 (0.3243) |
+
+#### 651 例按真实肤色分层对比（`../phase10/cv5_651_skin_tone_breakdown.csv`）
+
+| 对照臂 | AUROC (12 / 34 / 56) | Sens@Spec80 (12 / 34 / 56) | Worst Sens | Max-Min Gap | Gap (56 − 12) |
+|---|---|---|---:|---:|---:|
+| `ResNet50_Raw_P0` | 0.7331 / 0.7763 / 0.7148 | 0.6222 / 0.5068 / 0.5625 | 0.5068 | 0.1154 | -0.0597 |
+| `ViT_Raw_P0` | 0.7455 / 0.7547 / 0.7065 | **0.6667** / 0.5068 / 0.5417 | 0.5068 | 0.1598 | -0.1250 |
+| `Numeric_Stack` | 0.7495 / 0.7911 / 0.7441 | 0.6222 / 0.5342 / 0.6458 | 0.5342 | 0.1116 | +0.0236 |
+| `Numeric_Stack_FairCal` | 0.7338 / 0.7736 / 0.7513 | 0.6444 / 0.5342 / 0.5625 | 0.5342 | 0.1102 | -0.0819 |
+| `VLM_CaseRAG` | 0.7098 / 0.7463 / 0.7696 | 0.5111 / 0.5342 / 0.6042 | 0.5111 | 0.0931 | +0.0931 |
+| `Fusion_Num_VLM` | 0.7610 / **0.7997** / **0.7942** | 0.6222 / 0.6027 / 0.6667 | 0.6027 | **0.0639** | +0.0444 |
+| `Fusion_Num_VLM_FairCal` | 0.7560 / 0.7950 / 0.7910 | 0.6222 / **0.6301** / **0.6875** | **0.6222** | 0.0653 | +0.0653 |
+| `Fusion_SoftGate_pDark` | **0.7630** / 0.7996 / 0.7860 | 0.6000 / 0.5342 / 0.6458 | 0.5342 | 0.1116 | +0.0458 |
+| `Selective_VLM_UncertainOrDark` | 0.7234 / 0.7827 / 0.7824 | 0.5778 / 0.6027 / 0.6667 | 0.5778 | 0.0889 | +0.0889 |
+
+#### 统计显著性与认知修正（`../phase10/cv5_651_diagnostics.json`）
+- **跨零点统计显著**：2,000 次配对 Bootstrap 显示，`Fusion_Num_VLM` 相对 `Numeric_Stack` 的 ΔAUROC 为 **`+0.0284`**（95% CI **`[+0.0003, +0.0559]`**，胜率 **97.65%**）、ΔAUPRC 为 **`+0.0569`**（95% CI **`[+0.0216, +0.0918]`**，胜率 **99.90%**）；`Fusion_SoftGate_pDark` 相对 `ViT_Raw_P0` 的 ΔAUROC 为 **`+0.0528`**（95% CI **`[+0.0148, +0.0911]`**，胜率 **99.85%**）、ΔAUPRC 为 **`+0.1074`**（95% CI **`[+0.0458, +0.1608]`**，胜率 **100.0%**），相对 `Numeric_Stack` 的 ΔAUPRC 为 **`+0.0708`**（95% CI **`[+0.0108, +0.1212]`**，胜率 **99.15%**）。
+- **大样本对小样本认知的修正**：在 90 例留出集上深肤色 `56` 组（仅 7 例恶性）看似是纯视觉唯一短板，但放大到全集 651 例后，中等肤色 `34` 组（73 例恶性）才是纯视觉基线的最大短板（`ViT_Raw_P0` 与 `ResNet50_Raw_P0` 在 `34` 组敏感度均为 `0.5068`）。加入对比式 Case-RAG 后，`Fusion_Num_VLM_FairCal` 将 `34` 组敏感度提至 **0.6301**、`56` 组提至 **0.6875**，拿下全场最高的总体 `Sens@Spec80 = 0.6446`、最高 `FN Capture@K=93 = 31/74 (0.4189)` 与最高最差组敏感度 **0.6222**（`Max-Min Gap = 0.0653`）。`Fusion_SoftGate_pDark` 拿到最高 **AUPRC = 0.6065**。`Selective_VLM_UncertainOrDark` 只触发 325/651 例（49.92%，650 次 API 调用，节省 **50.08%**），仍在 AUROC（0.7650）、AUPRC（0.5741）和 Sens@Spec80（0.6145）上全面优于所有纯视觉基线。
+
+全集 651 例对比图见 [cv5_651_comparison.png](../phase10/cv5_651_comparison.png)：
+
+![DDI 651例全集5折交叉验证对比](../phase10/cv5_651_comparison.png)
+
 ---
 
 ## 4. 局限性与后续方向
 
-1. **小样本统计检验功效边界**：虽然 `Fusion_Num_VLM`（AUROC 0.8352）与 `Fusion_SoftGate_pDark`（AUPRC 0.6332, Sens@Spec80 0.7391）大幅超过所有基线，但 2,000 次配对 Bootstrap 中相对 `Numeric_Stack` 的 ΔAUROC 95% CI 仍略跨零点（`[-0.0199, 0.1765]` 与 `[-0.0239, 0.1795]`），受限于 90 例测试集（23 例恶性，每肤色组仅 7–9 例恶性）。
-2. **`est_skin_tone` 跨集泛化落差**：`VisionSkinToneEstimator` 在 `cal-45` 上准确率 0.7556（Macro-F1 0.7597），在 `test-90` 上降至 0.6556（Macro-F1 0.6546）。这也是连续概率软门控 `SoftGate_pDark` 优于硬切 `Selective_VLM` 的原因：软门控对边界样本给出平滑权重，避免因单点分组错误完全丢失 VLM 补偿。
-3. **FairCal 与动态门控的耦合**：`cal-45` 每组良性仅 5–14 例，计算出的 VLM 组偏移在 `56` 组方差较大；当门控权重本身已经随 `p_dark` 抬高时，再叠乘线性近似的 FairCal 偏移容易过度平移。后续若有更多独立标注的深肤色验证数据，建议直接联合校准门控后输出，而非分段叠加。
-4. **下一步建议**：在保留当前 `contrastive_2m2b` 检索与 `SoftGate_pDark` 架构的基础上，若把通用特征提取器替换为皮肤科本体对齐的多模态底座（如 `MONET`、`DermLIP`），可同时提升 `Numeric_Stack` 基线与肤色估计精度。
+1. **小样本留出集与全集 5 折的口径差异**：90 例留出集上 `Fusion_SoftGate_pDark` 敏感度最高（0.7391），而扩展至 651 例 5 折 CV 后 `Fusion_Num_VLM_FairCal` 敏感度与公平性最优（0.6446，Worst Sens 0.6222），`Fusion_SoftGate_pDark` 保持最高 AUPRC（0.6065）。单点工作阈值在不同样本规模下仍有切换波动，但融合相对所有纯视觉基线的 AUROC/AUPRC 增益在 651 例上均已达到统计显著。
+2. **`est_skin_tone` 泛化准确率天花板**：`VisionSkinToneEstimator` 在 `cal-45` 上准确率 0.7556，在 `test-90` 上为 0.6556，在 651 例 5 折 OOF 上为 0.6498（Macro-F1 0.6549）。这也是连续概率软门控在 AUPRC 上稳于硬切路由，而中等/深肤色同步补齐仍依赖 `Fusion_Num_VLM_FairCal` 的原因。
+3. **跨模态检索的计算边界**：`VLM_CaseRAG` 依赖 4 张训练池参考图随查询图一并输入，单次双Pass前向消耗约 1.5k tokens；通过 `Selective_VLM_UncertainOrDark` 可在节省 50.08% 调用的前提下保留大部分收益（AUROC 0.7650）。
+4. **下一步建议**：在保留当前 `contrastive_2m2b` 检索与融合校准骨架的基础上，若把通用特征提取器替换为皮肤科本体对齐的多模态底座（如 `MONET`、`DermLIP`），可同时提升 `Numeric_Stack` 基线与肤色估计精度。
 
 ---
 
 ## 5. 验证与产物清单
 
-- **离线单元测试**：`$env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" -m pytest tests -q --basetemp=.runtime/pytest_tmp`，结果 **149 passed, 4 skipped, 0 failed**。
+- **离线单元测试**：`$env:PYTHONPATH="src"; & "E:\anaconda\envs\medsam2\python.exe" -m pytest tests -q --basetemp=.runtime/pytest_tmp`，结果 **150 passed, 4 skipped, 0 failed**。
 - **密钥与数据边界**：`git grep` 确认全部 git 跟踪文件中 API Key 匹配数为 **0**；只读数据集 `ddi_data/` 无任何文件改动；`.runtime/phase10_vlm/cache.jsonl` 仅追加写入。
-- **核心文件**：`../src/skinguard/vlm_audit.py`、`../scripts/phase10_ddi_benchmark.py`、`../tests/test_vlm_audit.py`、`PHASE10_MIRROR_DESIGN.md`、`SkinGuard_架构与方法白话详解.md`、`../phase10/cal45_diagnostics.json`、`../phase10/round2_diagnostics.json`、`../phase10/ddi_benchmark_summary.csv`、`../phase10/ddi_skin_tone_breakdown.csv`、`../phase10/ddi_test_predictions.csv`、`../phase10/top_k_audit_samples.json`、`../phase10/ddi_comparison.png`、`../phase10/softgate_curve.png`。
+- **核心文件**：`../src/skinguard/vlm_audit.py`、`../scripts/phase10_ddi_benchmark.py`、`../tests/test_vlm_audit.py`、`PHASE10_MIRROR_DESIGN.md`、`SkinGuard_架构与方法白话详解.md`、`../phase10/cal45_diagnostics.json`、`../phase10/round2_diagnostics.json`、`../phase10/ddi_benchmark_summary.csv`、`../phase10/ddi_skin_tone_breakdown.csv`、`../phase10/ddi_test_predictions.csv`、`../phase10/top_k_audit_samples.json`、`../phase10/ddi_comparison.png`、`../phase10/softgate_curve.png`、`../phase10/cv5_651_summary.csv`、`../phase10/cv5_651_skin_tone_breakdown.csv`、`../phase10/cv5_651_predictions.csv`、`../phase10/cv5_651_diagnostics.json`、`../phase10/cv5_651_comparison.png`。

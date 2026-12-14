@@ -93,6 +93,13 @@ def load_clean_split():
     return clean
 
 
+def build_cv5_splits(clean_df, seed=SEED):
+    """Build 5-fold stratified splits on y x skin_tone with strictly disjoint indices."""
+    strata = [f"{int(y)}_{t}" for y, t in zip(clean_df["y"], clean_df["skin_str"])]
+    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+    return list(skf.split(clean_df, strata))
+
+
 def _tta_views(img):
     w, h = img.size
     box90 = (int(round(0.05 * w)), int(round(0.05 * h)), int(round(0.95 * w)), int(round(0.95 * h)))
@@ -364,17 +371,17 @@ def retrieve_refs(query_id, query_vec, query_est_tone, train_df, tr_vecs, mode, 
     return refs
 
 
-def _call_with_backoff(fn, *args, **kwargs):
-    for attempt in range(8):
+def _call_with_backoff(fn, *args, sleep_s=1.5, **kwargs):
+    for attempt in range(10):
         try:
             out = fn(*args, **kwargs)
-            time.sleep(1.5)
+            time.sleep(sleep_s)
             return out
         except (httpx.HTTPStatusError, httpx.TimeoutException, httpx.ConnectError) as exc:
             status = getattr(getattr(exc, "response", None), "status_code", 0)
             if isinstance(exc, httpx.HTTPStatusError) and status not in (429, 500, 502, 503, 504):
                 raise
-            if attempt >= 7:
+            if attempt >= 9:
                 raise
             retry_after = 0.0
             resp = getattr(exc, "response", None)
@@ -384,14 +391,14 @@ def _call_with_backoff(fn, *args, **kwargs):
                 except ValueError:
                     retry_after = 0.0
             wait_s = max(retry_after, min(60.0, 15.0 * (attempt + 1)))
-            print(f"  [throttle] {type(exc).__name__}({status}), sleeping {wait_s:.1f}s (attempt {attempt + 1}/8)...")
+            print(f"  [throttle] {type(exc).__name__}({status}), sleeping {wait_s:.1f}s (attempt {attempt + 1}/10)...")
             time.sleep(wait_s)
 
 
-def _cached_call(cache, kind, sha_key, ver_key, fn, *args, **kwargs):
+def _cached_call(cache, kind, sha_key, ver_key, fn, *args, sleep_s=1.5, **kwargs):
     if cache.get(kind, sha_key, ver_key) is not None:
         return fn(*args, **kwargs)
-    return _call_with_backoff(fn, *args, **kwargs)
+    return _call_with_backoff(fn, *args, sleep_s=sleep_s, **kwargs)
 
 
 def compute_auto_ita_audit(clean_df):
@@ -859,28 +866,51 @@ def generate_top_k_briefs(train_df, tr_vecs, test_df, te_vecs, arms_data, cache,
     return samples
 
 
-def plot_comparison(summary_df, breakdown_df):
+def plot_comparison(
+    summary_df,
+    breakdown_df,
+    *,
+    arms_order=None,
+    key_arms=None,
+    title_left="DDI 90 例盲测：各方案 AUROC / AUPRC 对比",
+    out_path=None,
+):
     plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
     plt.rcParams["axes.unicode_minus"] = False
 
-    arms_order = [
-        "ResNet50_Raw_P0",
-        "ViT_Raw_P0",
-        "Numeric_Stack",
-        "Numeric_Stack_FairCal",
-        "Numeric_Stack_kNN",
-        "LLM_Old_Discrete",
-        "VLM_ZeroShot_Crop",
-        "VLM_CaseRAG",
-        "Fusion_Num_VLM",
-        "Fusion_Num_VLM_FairCal",
-        "Fusion_SoftGate_pDark",
-        "Fusion_SoftGate_pDark_FairCal",
-        "Selective_VLM_UncertainOrDark",
-    ]
+    if arms_order is None:
+        arms_order = [
+            "ResNet50_Raw_P0",
+            "ViT_Raw_P0",
+            "Numeric_Stack",
+            "Numeric_Stack_FairCal",
+            "Numeric_Stack_kNN",
+            "LLM_Old_Discrete",
+            "VLM_ZeroShot_Crop",
+            "VLM_CaseRAG",
+            "Fusion_Num_VLM",
+            "Fusion_Num_VLM_FairCal",
+            "Fusion_SoftGate_pDark",
+            "Fusion_SoftGate_pDark_FairCal",
+            "Selective_VLM_UncertainOrDark",
+        ]
+    if key_arms is None:
+        key_arms = [
+            "ViT_Raw_P0",
+            "Numeric_Stack",
+            "Numeric_Stack_FairCal",
+            "VLM_ZeroShot_Crop",
+            "VLM_CaseRAG",
+            "Fusion_Num_VLM_FairCal",
+            "Fusion_SoftGate_pDark",
+            "Fusion_SoftGate_pDark_FairCal",
+            "Selective_VLM_UncertainOrDark",
+        ]
     short_labels = {
         "ResNet50_Raw_P0": "ResNet\nRaw",
         "ViT_Raw_P0": "ViT\nRaw",
+        "ResNet50_TTA_Bal": "ResNet\nTTA+Bal",
+        "ViT_TTA_Bal": "ViT\nTTA+Bal",
         "Numeric_Stack": "Num\nStack",
         "Numeric_Stack_FairCal": "NumStack\nFairCal",
         "Numeric_Stack_kNN": "NumStack\n+kNN",
@@ -906,7 +936,7 @@ def plot_comparison(summary_df, breakdown_df):
     ax1.set_xticklabels([short_labels[a] for a in sub["arm"]], fontsize=7.8)
     ax1.set_ylim(0.0, 1.08)
     ax1.set_ylabel("分数 (Score)", fontsize=10)
-    ax1.set_title("DDI 90 例盲测：各方案 AUROC / AUPRC 对比", fontsize=11.5, fontweight="bold", pad=12)
+    ax1.set_title(title_left, fontsize=11.5, fontweight="bold", pad=12)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
@@ -921,17 +951,6 @@ def plot_comparison(summary_df, breakdown_df):
                      fontsize=7.0, fontweight="bold", color="#B22222",
                      bbox=dict(boxstyle="round,pad=0.18", fc="#FFF0F0", ec="#E09090", lw=0.7))
 
-    key_arms = [
-        "ViT_Raw_P0",
-        "Numeric_Stack",
-        "Numeric_Stack_FairCal",
-        "VLM_ZeroShot_Crop",
-        "VLM_CaseRAG",
-        "Fusion_Num_VLM_FairCal",
-        "Fusion_SoftGate_pDark",
-        "Fusion_SoftGate_pDark_FairCal",
-        "Selective_VLM_UncertainOrDark",
-    ]
     bd = breakdown_df[(breakdown_df["strata_by"] == "skin_tone") & (breakdown_df["arm"].isin(key_arms))].copy()
     x2 = np.arange(len(key_arms))
     w2 = 0.24
@@ -962,7 +981,7 @@ def plot_comparison(summary_df, breakdown_df):
     ax2.legend(loc="upper left", ncol=3, frameon=False, fontsize=8.5)
 
     plt.tight_layout(pad=1.6)
-    fig.savefig(OUT_DIR / "ddi_comparison.png", dpi=200, bbox_inches="tight")
+    fig.savefig(out_path or (OUT_DIR / "ddi_comparison.png"), dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -1039,15 +1058,245 @@ def plot_softgate_curve(sg_cal, test_df, p_dark_te, alpha_sg_te, breakdown_df):
     plt.close(fig)
 
 
+def run_cv5_all651(clean_df, emb, cache, args):
+    """Run strict zero-leakage 5-fold stratified CV across all 651 clean DDI cases."""
+    clinical_hint = not args.no_clinical_hint
+    caserag_ver_key = args.prompt_ver if clinical_hint else f"{args.prompt_ver}:nohint"
+    id_to_idx = {int(d): i for i, d in enumerate(emb["ddi_ids"])}
+    cv_folds = build_cv5_splits(clean_df, seed=SEED)
+    n_all = len(clean_df)
+    y_all = clean_df["y"].to_numpy()
+    tone_all = clean_df["skin_str"].to_numpy()
+
+    ref_encoded = {
+        int(row["DDI_ID"]): preprocess_image(DDI_ROOT / "Files_files" / row["DDI_file"], max_side=384, jpeg_quality=90)
+        for _, row in clean_df.iterrows()
+    }
+
+    p_rr_oof = np.zeros(n_all, dtype=np.float64)
+    p_vr_oof = np.zeros(n_all, dtype=np.float64)
+    p_rt_oof = np.zeros(n_all, dtype=np.float64)
+    p_vt_oof = np.zeros(n_all, dtype=np.float64)
+    p_num_oof = np.zeros(n_all, dtype=np.float64)
+    l_num_oof = np.zeros(n_all, dtype=np.float64)
+    p_knn_oof = np.zeros(n_all, dtype=np.float64)
+    l_knn_oof = np.zeros(n_all, dtype=np.float64)
+    est_skin_oof = np.empty(n_all, dtype=object)
+    p_dark_oof = np.zeros(n_all, dtype=np.float64)
+    s_rag_oof = np.zeros(n_all, dtype=np.float64)
+    s_rag_fwd_oof = np.zeros(n_all, dtype=np.float64)
+    s_rag_swp_oof = np.zeros(n_all, dtype=np.float64)
+    cens_rag_oof = np.zeros(n_all, dtype=bool)
+    abst_rag_oof = np.zeros(n_all, dtype=bool)
+
+    print(f"3. [cv5_all651] Stage 1: 5-fold zero-leakage feature heads & VLM CaseRAG ({args.rag_mode})...")
+    done_cnt = 0
+    for fold_i, (tr_pos, te_pos) in enumerate(cv_folds, 1):
+        fold_train_df = clean_df.iloc[tr_pos].reset_index(drop=True)
+        fold_test_df = clean_df.iloc[te_pos].reset_index(drop=True)
+        fold_test_ids = {int(d) for d in fold_test_df["DDI_ID"]}
+        tr_idx = [id_to_idx[int(d)] for d in fold_train_df["DDI_ID"]]
+        te_idx = [id_to_idx[int(d)] for d in fold_test_df["DDI_ID"]]
+        y_ftr = fold_train_df["y"].to_numpy()
+        tone_ftr = fold_train_df["skin_str"].to_numpy()
+
+        _, l_rr_ftr, p_rr_fte, l_rr_fte, _ = fit_vision_head(emb["resnet_raw"][tr_idx], y_ftr, tone_ftr, emb["resnet_raw"][te_idx], balanced=False)
+        _, l_vr_ftr, p_vr_fte, l_vr_fte, _ = fit_vision_head(emb["vit_raw"][tr_idx], y_ftr, tone_ftr, emb["vit_raw"][te_idx], balanced=False)
+        _, l_rt_ftr, p_rt_fte, l_rt_fte, _ = fit_vision_head(emb["resnet_tta"][tr_idx], y_ftr, tone_ftr, emb["resnet_tta"][te_idx], balanced=True)
+        _, l_vt_ftr, p_vt_fte, l_vt_fte, _ = fit_vision_head(emb["vit_tta"][tr_idx], y_ftr, tone_ftr, emb["vit_tta"][te_idx], balanced=True)
+        p_rr_oof[te_pos], p_vr_oof[te_pos], p_rt_oof[te_pos], p_vt_oof[te_pos] = p_rr_fte, p_vr_fte, p_rt_fte, p_vt_fte
+
+        x_num_ftr = np.column_stack([l_rr_ftr, l_rt_ftr, l_vr_ftr, l_vt_ftr])
+        x_num_fte = np.column_stack([l_rr_fte, l_rt_fte, l_vr_fte, l_vt_fte])
+        _, _, p_num_fte, l_num_fte, _ = fit_stack_on_train(x_num_ftr, y_ftr, tone_ftr, x_num_fte)
+        p_num_oof[te_pos], l_num_oof[te_pos] = p_num_fte, l_num_fte
+
+        ftr_vecs = combined_norm_vecs(emb, tr_idx)
+        fte_vecs = combined_norm_vecs(emb, te_idx)
+        knn_ftr, knn_fte = compute_knn_logits(ftr_vecs, y_ftr, fte_vecs)
+        _, _, p_knn_fte, l_knn_fte, _ = fit_stack_on_train(
+            np.column_stack([x_num_ftr, knn_ftr]), y_ftr, tone_ftr, np.column_stack([x_num_fte, knn_fte])
+        )
+        p_knn_oof[te_pos], l_knn_oof[te_pos] = p_knn_fte, l_knn_fte
+
+        _, _, est_skin_fte, est_skin_p_fte, _, _ = fit_vision_skin_tone_estimator(
+            ftr_vecs, fold_train_df["ita_deg"].to_numpy(), tone_ftr, fte_vecs, fold_test_df["ita_deg"].to_numpy()
+        )
+        est_skin_oof[te_pos] = est_skin_fte
+        p_dark_oof[te_pos] = est_skin_p_fte[:, 2]
+
+        for local_i, global_pos in enumerate(te_pos):
+            row = clean_df.iloc[global_pos]
+            did = int(row["DDI_ID"])
+            img_path = DDI_ROOT / "Files_files" / row["DDI_file"]
+            b64_c, sha_c = preprocess_image(img_path, crop=CROP_BOX, max_side=512, jpeg_quality=95)
+            refs = retrieve_refs(did, fte_vecs[local_i], str(est_skin_fte[local_i]), fold_train_df, ftr_vecs, args.rag_mode, ref_encoded)
+            assert fold_test_ids.isdisjoint({r["ddi_id"] for r in refs})
+            ref_sig = ",".join(f"{r['ddi_id']}:{r['sha']}" for r in refs)
+            rag_sha = hashlib.sha256(f"{sha_c}|{ref_sig}".encode()).hexdigest()
+            r_rag = _cached_call(
+                cache, "vlm_caserag", rag_sha, caserag_ver_key,
+                vlm_caserag_logodds_score, b64_c, sha_c, refs, cache,
+                sleep_s=2.2, prompt_ver=args.prompt_ver, clinical_hint=clinical_hint,
+            )
+            s_rag_oof[global_pos] = r_rag["s_vlm"]
+            s_rag_fwd_oof[global_pos] = r_rag["s_forward"]
+            s_rag_swp_oof[global_pos] = r_rag["s_swap"]
+            cens_rag_oof[global_pos] = bool(r_rag["censored"])
+            abst_rag_oof[global_pos] = bool(r_rag["abstain"])
+            done_cnt += 1
+            if done_cnt % 25 == 0 or done_cnt == n_all:
+                print(f"  [cv5_all651] fold {fold_i}/5 progress: {done_cnt}/{n_all}")
+
+    print("4. [cv5_all651] Stage 2: strict OOF fusion, SoftGate_pDark (a0=0.50, gamma=0.45), and FairCal...")
+    p_rag_oof = np.zeros(n_all, dtype=np.float64)
+    l_fus_oof = np.zeros(n_all, dtype=np.float64)
+    p_fus_oof = np.zeros(n_all, dtype=np.float64)
+    l_sg_oof = np.zeros(n_all, dtype=np.float64)
+    p_sg_oof = np.zeros(n_all, dtype=np.float64)
+    alpha_sg_oof = np.zeros(n_all, dtype=np.float64)
+    l_num_fair_oof = np.zeros(n_all, dtype=np.float64)
+    p_num_fair_oof = np.zeros(n_all, dtype=np.float64)
+    l_fus_fair_oof = np.zeros(n_all, dtype=np.float64)
+    p_fus_fair_oof = np.zeros(n_all, dtype=np.float64)
+    l_sel_oof = np.zeros(n_all, dtype=np.float64)
+    p_sel_oof = np.zeros(n_all, dtype=np.float64)
+    sel_mask_oof = np.zeros(n_all, dtype=bool)
+
+    x_fus_all = np.column_stack([l_num_oof, s_rag_oof])
+    for fit_pos, val_pos in cv_folds:
+        rag_platt = LogisticRegression(C=1.0, max_iter=2000, random_state=SEED).fit(s_rag_oof[fit_pos, None], y_all[fit_pos])
+        p_rag_oof[val_pos] = rag_platt.predict_proba(s_rag_oof[val_pos, None])[:, 1]
+
+        fus_pipe = make_pipeline(StandardScaler(), LogisticRegression(C=0.5, max_iter=2000, random_state=SEED))
+        fus_pipe.fit(x_fus_all[fit_pos], y_all[fit_pos])
+        l_fus_fit = fus_pipe.decision_function(x_fus_all[fit_pos])
+        l_fus_val = fus_pipe.decision_function(x_fus_all[val_pos])
+        l_fus_oof[val_pos] = l_fus_val
+        p_fus_oof[val_pos] = fus_pipe.predict_proba(x_fus_all[val_pos])[:, 1]
+
+        mu_n, sd_n = float(l_num_oof[fit_pos].mean()), max(1e-6, float(l_num_oof[fit_pos].std()))
+        mu_v, sd_v = float(s_rag_oof[fit_pos].mean()), max(1e-6, float(s_rag_oof[fit_pos].std()))
+        a_fit = softgate_alpha(p_dark_oof[fit_pos], 0.50, 0.45)
+        s_fit = ((1.0 - a_fit) * (l_num_oof[fit_pos] - mu_n) / sd_n + a_fit * (s_rag_oof[fit_pos] - mu_v) / sd_v)[:, None]
+        sg_clf = LogisticRegression(C=1.0, max_iter=2000, random_state=SEED).fit(s_fit, y_all[fit_pos])
+        a_val = softgate_alpha(p_dark_oof[val_pos], 0.50, 0.45)
+        s_val = ((1.0 - a_val) * (l_num_oof[val_pos] - mu_n) / sd_n + a_val * (s_rag_oof[val_pos] - mu_v) / sd_v)[:, None]
+        p_sg_oof[val_pos] = sg_clf.predict_proba(s_val)[:, 1]
+        l_sg_oof[val_pos] = sg_clf.decision_function(s_val)
+        alpha_sg_oof[val_pos] = a_val
+
+        fc_num = compute_faircal_offsets(l_num_oof[fit_pos], y_all[fit_pos], est_skin_oof[fit_pos], quantile=0.80)
+        l_num_fair_oof[val_pos], p_num_fair_oof[val_pos] = apply_faircal(l_num_oof[val_pos], est_skin_oof[val_pos], fc_num["deltas"])
+
+        fc_fus = compute_faircal_offsets(l_fus_fit, y_all[fit_pos], est_skin_oof[fit_pos], quantile=0.80)
+        l_fus_fair_oof[val_pos], p_fus_fair_oof[val_pos] = apply_faircal(l_fus_val, est_skin_oof[val_pos], fc_fus["deltas"])
+
+        u_th = float(np.quantile(np.abs(p_num_oof[fit_pos] - 0.5), 0.30))
+        mask_v = (est_skin_oof[val_pos] == "56") | (np.abs(p_num_oof[val_pos] - 0.5) <= u_th)
+        sel_mask_oof[val_pos] = mask_v
+        l_sel_oof[val_pos] = np.where(mask_v, l_fus_fair_oof[val_pos], l_num_fair_oof[val_pos])
+        p_sel_oof[val_pos] = expit(l_sel_oof[val_pos])
+
+    clean_df = clean_df.copy()
+    clean_df["est_skin_tone"] = est_skin_oof
+    cens_rag = float(cens_rag_oof.mean())
+    abst_rag = float(abst_rag_oof.mean())
+    cens_sel = float(cens_rag_oof[sel_mask_oof].mean()) if sel_mask_oof.any() else 0.0
+    abst_sel = float(abst_rag_oof[sel_mask_oof].mean()) if sel_mask_oof.any() else 0.0
+
+    arms_data = {
+        "ResNet50_Raw_P0": {"rank_score": p_rr_oof, "prob": p_rr_oof, "api_calls": 0},
+        "ViT_Raw_P0": {"rank_score": p_vr_oof, "prob": p_vr_oof, "api_calls": 0},
+        "ResNet50_TTA_Bal": {"rank_score": p_rt_oof, "prob": p_rt_oof, "api_calls": 0},
+        "ViT_TTA_Bal": {"rank_score": p_vt_oof, "prob": p_vt_oof, "api_calls": 0},
+        "Numeric_Stack": {"rank_score": l_num_oof, "prob": p_num_oof, "api_calls": 0},
+        "Numeric_Stack_FairCal": {"rank_score": l_num_fair_oof, "prob": p_num_fair_oof, "api_calls": 0},
+        "Numeric_Stack_kNN": {"rank_score": l_knn_oof, "prob": p_knn_oof, "api_calls": 0},
+        "VLM_CaseRAG": {"rank_score": s_rag_oof, "prob": p_rag_oof, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": n_all * 2},
+        "Fusion_Num_VLM": {"rank_score": l_fus_oof, "prob": p_fus_oof, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": n_all * 2},
+        "Fusion_Num_VLM_FairCal": {"rank_score": l_fus_fair_oof, "prob": p_fus_fair_oof, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": n_all * 2},
+        "Fusion_SoftGate_pDark": {"rank_score": l_sg_oof, "prob": p_sg_oof, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": n_all * 2},
+        "Selective_VLM_UncertainOrDark": {"rank_score": l_sel_oof, "prob": p_sel_oof, "censored_rate": cens_sel, "abstain_rate": abst_sel, "api_calls": int(sel_mask_oof.sum()) * 2},
+    }
+
+    op_res_raw = find_spec80_operating_point(y_all, p_rr_oof)
+    common_neg_mask = p_rr_oof < op_res_raw["threshold"]
+    summary_df, breakdown_df = evaluate_arms(clean_df, arms_data, common_neg_mask)
+    summary_df.to_csv(OUT_DIR / "cv5_651_summary.csv", index=False)
+    breakdown_df.to_csv(OUT_DIR / "cv5_651_skin_tone_breakdown.csv", index=False)
+
+    preds_df = clean_df[["DDI_ID", "DDI_file", "skin_tone", "malignant", "disease", "auto_ita", "est_skin_tone"]].copy()
+    preds_df["p_dark"] = p_dark_oof
+    preds_df["alpha_vlm"] = alpha_sg_oof
+    for name, cfg in arms_data.items():
+        preds_df[f"score_{name}"] = cfg["rank_score"]
+        preds_df[f"prob_{name}"] = cfg["prob"]
+    preds_df["selective_triggered"] = sel_mask_oof
+    preds_df.to_csv(OUT_DIR / "cv5_651_predictions.csv", index=False)
+
+    diag = {
+        "eval_mode": "cv5_all651",
+        "n": n_all,
+        "malignant": int(y_all.sum()),
+        "rag_mode": args.rag_mode,
+        "prompt_ver": args.prompt_ver,
+        "clinical_hint": clinical_hint,
+        "softgate_params": {"a0": 0.50, "gamma": 0.45},
+        "est_skin_tone_651_acc": round(float(accuracy_score(tone_all, est_skin_oof)), 4),
+        "est_skin_tone_651_macro_f1": round(float(f1_score(tone_all, est_skin_oof, labels=list(GROUPS), average="macro", zero_division=0)), 4),
+        "caserag_ab_swap_corr_651": round(float(np.corrcoef(s_rag_fwd_oof, s_rag_swp_oof)[0, 1]), 4),
+        "selective_routing": {
+            "triggered_count": int(sel_mask_oof.sum()),
+            "triggered_rate": round(float(sel_mask_oof.mean()), 4),
+            "api_calls": int(sel_mask_oof.sum()) * 2,
+            "api_savings_vs_full_caserag": round(1.0 - int(sel_mask_oof.sum()) / float(n_all), 4),
+        },
+        "paired_bootstrap_2000": {
+            "VLM_CaseRAG_vs_Numeric_Stack_kNN": paired_bootstrap_delta(y_all, s_rag_oof, l_knn_oof),
+            "Fusion_Num_VLM_vs_Numeric_Stack": paired_bootstrap_delta(y_all, l_fus_oof, l_num_oof),
+            "Fusion_SoftGate_pDark_vs_Numeric_Stack": paired_bootstrap_delta(y_all, l_sg_oof, l_num_oof),
+            "Fusion_SoftGate_pDark_vs_ViT_Raw_P0": paired_bootstrap_delta(y_all, l_sg_oof, p_vr_oof),
+            "Fusion_SoftGate_pDark_vs_Fusion_Num_VLM": paired_bootstrap_delta(y_all, l_sg_oof, l_fus_oof),
+        },
+    }
+    (OUT_DIR / "cv5_651_diagnostics.json").write_text(json.dumps(diag, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    cv_arms = list(arms_data.keys())
+    cv_key = [
+        "ViT_Raw_P0",
+        "Numeric_Stack",
+        "Numeric_Stack_FairCal",
+        "VLM_CaseRAG",
+        "Fusion_Num_VLM",
+        "Fusion_Num_VLM_FairCal",
+        "Fusion_SoftGate_pDark",
+        "Selective_VLM_UncertainOrDark",
+    ]
+    plot_comparison(
+        summary_df,
+        breakdown_df,
+        arms_order=cv_arms,
+        key_arms=cv_key,
+        title_left="DDI 全量 651 例 5 折交叉验证：各方案 AUROC / AUPRC 对比",
+        out_path=OUT_DIR / "cv5_651_comparison.png",
+    )
+    print("Done! cv5_all651 Summary:")
+    print(summary_df.to_string(index=False))
+
+
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--eval-mode", choices=("holdout90", "cv5_all651"), default="holdout90")
     parser.add_argument("--cal-only", action="store_true")
-    parser.add_argument("--rag-mode", choices=("top4", "contrastive_2m2b", "same_tone_2plus2"), default="top4")
+    parser.add_argument("--rag-mode", choices=("top4", "contrastive_2m2b", "same_tone_2plus2"), default=None)
     parser.add_argument("--prompt-ver", default=PROMPT_VER_CASERAG)
     parser.add_argument("--no-clinical-hint", action="store_true")
     parser.add_argument("--use-vlm-skintone", action="store_true")
     parser.add_argument("--blend-w", type=float, default=None)
     args = parser.parse_args()
+    if args.rag_mode is None:
+        args.rag_mode = "contrastive_2m2b" if args.eval_mode == "cv5_all651" else "top4"
 
     clinical_hint = not args.no_clinical_hint
     caserag_ver_key = args.prompt_ver if clinical_hint else f"{args.prompt_ver}:nohint"
@@ -1065,6 +1314,9 @@ def main():
 
     print("2. Extracting / loading offline ResNet50 and ViT-B/16 embeddings...")
     emb = extract_or_load_embeddings(clean_df)
+    if args.eval_mode == "cv5_all651":
+        run_cv5_all651(clean_df, emb, cache, args)
+        return
     id_to_idx = {int(d): i for i, d in enumerate(emb["ddi_ids"])}
 
     train_df = clean_df[clean_df["split"] == "train"].reset_index(drop=True)
