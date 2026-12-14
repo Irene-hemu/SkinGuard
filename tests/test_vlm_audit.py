@@ -301,3 +301,64 @@ def test_vlm_anchored_skin_tone_and_cache(configured, monkeypatch, tmp_path):
     res2 = vlm_audit.vlm_anchored_skin_tone("Q2", "qsha2", anchors, cache)
     assert res2 == res
     assert len(seen) == 1
+
+
+def test_softgate_alpha_monotonic_and_bounds():
+    assert vlm_audit.softgate_alpha(0.0, 0.35, 0.25) == pytest.approx(0.35)
+    assert vlm_audit.softgate_alpha(0.5, 0.35, 0.25) == pytest.approx(0.475)
+    assert vlm_audit.softgate_alpha(1.0, 0.35, 0.25) == pytest.approx(0.60)
+    assert vlm_audit.softgate_alpha(0.0, 0.0, 0.1) == pytest.approx(0.05)
+    assert vlm_audit.softgate_alpha(1.0, 0.5, 0.8) == pytest.approx(0.90)
+    arr = vlm_audit.softgate_alpha(np.array([0.0, 0.5, 1.0]), 0.35, 0.25)
+    assert np.allclose(arr, [0.35, 0.475, 0.60])
+
+
+def test_vlm_grounded_brief_with_tool_profile_and_cache(configured, monkeypatch, tmp_path):
+    seen = []
+
+    def reply(request):
+        payload = json.loads(request.content)
+        seen.append(payload)
+        prompt_text = payload["messages"][0]["content"][1]["text"]
+        assert "Estimated peri-lesional Fitzpatrick group (est_skin_tone): 56" in prompt_text
+        assert "Tool capability profile & routing context:" in prompt_text
+        assert '"p_dark": 0.82' in prompt_text
+        brief = {
+            "visual_observations": ["hyperpigmented plaque"],
+            "vlm_skin_tone": "56",
+            "conflict_flag": True,
+            "supporting_cues": ["high Case-RAG match"],
+            "counter_cues": ["low numeric score"],
+            "unknown_limitations": ["no dermoscopy"],
+            "review_summary": "Dark-skin underdiagnosis check triggered.",
+        }
+        return httpx.Response(200, json={
+            "id": "brief-tp", "model": "Qwen-3.8",
+            "choices": [{"message": {"role": "assistant", "content": json.dumps(brief)}}],
+            "usage": {"total_tokens": 88},
+        })
+
+    install_transport(monkeypatch, reply)
+    cache = vlm_audit.JsonlCache(tmp_path / "cache.jsonl")
+    profile = {"ranking_arm": "Fusion_SoftGate_pDark_FairCal", "p_dark": 0.82, "alpha_vlm": 0.555}
+    out = vlm_audit.vlm_grounded_brief(
+        "DDI_99", "AAAA", "sha99",
+        {"numeric_stack": 0.22, "s_vlm_caserag": 1.8},
+        "56",
+        [{"ddi_id": 10, "cosine_sim": 0.91, "malignant": True, "disease": "mycosis-fungoides", "skin_tone": 56}],
+        cache,
+        tool_profile=profile,
+    )
+    assert out["conflict_flag"] is True
+    assert len(seen) == 1
+
+    out2 = vlm_audit.vlm_grounded_brief(
+        "DDI_99", "AAAA", "sha99",
+        {"numeric_stack": 0.22, "s_vlm_caserag": 1.8},
+        "56",
+        [{"ddi_id": 10, "cosine_sim": 0.91, "malignant": True, "disease": "mycosis-fungoides", "skin_tone": 56}],
+        cache,
+        tool_profile=profile,
+    )
+    assert out2 == out
+    assert len(seen) == 1

@@ -17,7 +17,7 @@ from .llm_client import chat_completion
 
 PROMPT_VER_LOGODDS = "vlm_logodds_v1"
 PROMPT_VER_OLD = "old_discrete_v1"
-PROMPT_VER_BRIEF = "grounded_brief_v2"
+PROMPT_VER_BRIEF = "grounded_brief_v3"
 PROMPT_VER_CASERAG = "vlm_caserag_v1"
 PROMPT_VER_SKINTONE = "vlm_skintone_anchor_v1"
 
@@ -312,7 +312,23 @@ def _parse_json_object(text):
     return json.loads(m.group(0))
 
 
-def vlm_grounded_brief(case_key, image_b64, img_sha, numeric_info, auto_ita_group, similar_cases, cache):
+def softgate_alpha(p_dark, a0, gamma, lo=0.05, hi=0.90):
+    """Monotonic continuous VLM fusion weight alpha = clip(a0 + gamma * p_dark, lo, hi)."""
+    val = np.clip(a0 + gamma * np.asarray(p_dark, dtype=np.float64), lo, hi)
+    return float(val) if np.ndim(p_dark) == 0 else val
+
+
+def vlm_grounded_brief(
+    case_key,
+    image_b64,
+    img_sha,
+    numeric_info,
+    est_skin_tone,
+    similar_cases,
+    cache,
+    *,
+    tool_profile=None,
+):
     """Generate structured JSON review brief for Top-K cases without altering ranking scores."""
     cache_id = f"{case_key}:{img_sha}"
     if cache is not None:
@@ -325,12 +341,20 @@ def vlm_grounded_brief(case_key, image_b64, img_sha, numeric_info, auto_ita_grou
         f"malignant={r['malignant']}, disease={r['disease']}, skin_tone={r['skin_tone']}"
         for i, r in enumerate(similar_cases)
     ]
+    profile_block = ""
+    if tool_profile is not None:
+        profile_block = (
+            f"Tool capability profile & routing context: {json.dumps(tool_profile, ensure_ascii=False)}\n"
+            "Inspect tool capability boundaries: if p_dark is high and numeric scores are low while "
+            "Case-RAG score is elevated, set conflict_flag=true to flag potential dark-skin underdiagnosis risk.\n"
+        )
     prompt = (
         "You are generating a concise specialist review brief for a skin lesion image.\n"
         "Do NOT output a numerical score or modify ranking.\n"
         f"Calibrated numeric scores: {json.dumps(numeric_info, ensure_ascii=False)}\n"
-        f"Estimated peri-lesional Fitzpatrick group (auto_ITA): {auto_ita_group}\n"
-        "Top-3 visually similar reference cases from independent training pool:\n"
+        f"Estimated peri-lesional Fitzpatrick group (est_skin_tone): {est_skin_tone}\n"
+        + profile_block
+        + "Top-3 visually similar reference cases from independent training pool:\n"
         + "\n".join(refs_lines)
         + "\nKeep each item concise (1 sentence). Return ONLY strict JSON with exact keys:\n"
         '{"visual_observations": [...], "vlm_skin_tone": "12|34|56|uncertain", '

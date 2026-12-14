@@ -40,6 +40,7 @@ from skinguard.vlm_audit import (
     llm_old_discrete_score,
     peri_lesional_ita_stats,
     preprocess_image,
+    softgate_alpha,
     vlm_anchored_skin_tone,
     vlm_caserag_logodds_score,
     vlm_grounded_brief,
@@ -559,6 +560,85 @@ def fit_cal45_fusion(l_num_cal, s_vlm_cal, y_cal, tone_cal, fixed_blend_w=None):
     }
 
 
+def fit_softgate_pdark(l_num_cal, s_vlm_cal, p_dark_cal, y_cal, tone_cal):
+    """Fit continuous monotonic soft-gate alpha(p_dark) = clip(a0 + gamma * p_dark, 0.05, 0.90) on cal-45 OOF."""
+    strata = [f"{int(y)}_{t}" for y, t in zip(y_cal, tone_cal)]
+    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    folds = list(skf.split(l_num_cal[:, None], strata))
+
+    best_a0, best_gamma, best_loss = 0.35, 0.25, float("inf")
+    oof_p = np.zeros(len(y_cal), dtype=np.float64)
+    oof_l = np.zeros(len(y_cal), dtype=np.float64)
+
+    for a0 in (0.25, 0.35, 0.45, 0.50):
+        for gamma in (0.0, 0.15, 0.25, 0.35, 0.45):
+            cur_p = np.zeros(len(y_cal), dtype=np.float64)
+            cur_l = np.zeros(len(y_cal), dtype=np.float64)
+            losses = []
+            for fit_idx, val_idx in folds:
+                mu_n = float(l_num_cal[fit_idx].mean())
+                sd_n = max(1e-6, float(l_num_cal[fit_idx].std()))
+                mu_v = float(s_vlm_cal[fit_idx].mean())
+                sd_v = max(1e-6, float(s_vlm_cal[fit_idx].std()))
+                z_n_tr = (l_num_cal[fit_idx] - mu_n) / sd_n
+                z_v_tr = (s_vlm_cal[fit_idx] - mu_v) / sd_v
+                a_tr = softgate_alpha(p_dark_cal[fit_idx], a0, gamma)
+                s_tr = ((1.0 - a_tr) * z_n_tr + a_tr * z_v_tr)[:, None]
+
+                z_n_va = (l_num_cal[val_idx] - mu_n) / sd_n
+                z_v_va = (s_vlm_cal[val_idx] - mu_v) / sd_v
+                a_va = softgate_alpha(p_dark_cal[val_idx], a0, gamma)
+                s_va = ((1.0 - a_va) * z_n_va + a_va * z_v_va)[:, None]
+
+                clf = LogisticRegression(C=1.0, max_iter=2000, random_state=SEED).fit(s_tr, y_cal[fit_idx])
+                p_val = clf.predict_proba(s_va)[:, 1]
+                cur_p[val_idx] = p_val
+                cur_l[val_idx] = clf.decision_function(s_va)
+                losses.append(log_loss(y_cal[val_idx], p_val, labels=[0, 1]))
+            ml = float(np.mean(losses))
+            if ml < best_loss:
+                best_loss, best_a0, best_gamma = ml, a0, gamma
+                oof_p, oof_l = cur_p, cur_l
+
+    mu_n_all = float(l_num_cal.mean())
+    sd_n_all = max(1e-6, float(l_num_cal.std()))
+    mu_v_all = float(s_vlm_cal.mean())
+    sd_v_all = max(1e-6, float(s_vlm_cal.std()))
+    a_all = softgate_alpha(p_dark_cal, best_a0, best_gamma)
+    s_all = ((1.0 - a_all) * ((l_num_cal - mu_n_all) / sd_n_all) + a_all * ((s_vlm_cal - mu_v_all) / sd_v_all))[:, None]
+    cal_clf = LogisticRegression(C=1.0, max_iter=2000, random_state=SEED).fit(s_all, y_cal)
+    cal_slope = float(cal_clf.coef_[0][0])
+
+    def predict(l_num, s_vlm, p_dark):
+        alphas = softgate_alpha(p_dark, best_a0, best_gamma)
+        s_raw = ((1.0 - alphas) * ((l_num - mu_n_all) / sd_n_all) + alphas * ((s_vlm - mu_v_all) / sd_v_all))[:, None]
+        return cal_clf.predict_proba(s_raw)[:, 1], cal_clf.decision_function(s_raw), alphas
+
+    return {
+        "best_a0": float(best_a0),
+        "best_gamma": float(best_gamma),
+        "oof_logloss": float(best_loss),
+        "oof_p": oof_p,
+        "oof_l": oof_l,
+        "sd_num": sd_n_all,
+        "sd_vlm": sd_v_all,
+        "cal_slope": cal_slope,
+        "predict": predict,
+    }
+
+
+def _round_aurocs(d):
+    return {k: (round(v, 4) if v is not None else None) for k, v in d.items()}
+
+
+def build_tool_capability_profile(y_tr, tone_tr, tr_scores, y_cal, tone_cal, cal_scores):
+    """Offline capability profile across skin tones from train_561 OOF and cal-45 only."""
+    return {
+        "train561_oof_auroc": {name: _round_aurocs(group_aurocs(y_tr, sc, tone_tr)) for name, sc in tr_scores.items()},
+        "cal45_auroc": {name: _round_aurocs(group_aurocs(y_cal, sc, tone_cal)) for name, sc in cal_scores.items()},
+    }
+
+
 def compute_faircal_offsets(scores, y_true, est_tones, quantile=0.80):
     ben = y_true == 0
     global_tau = float(np.quantile(scores[ben], quantile))
@@ -718,9 +798,9 @@ def paired_bootstrap_delta(y_true, score_a, score_b, n_boot=2000):
     }
 
 
-def generate_top_k_briefs(train_df, tr_vecs, test_df, te_vecs, arms_data, cache, k=18):
+def generate_top_k_briefs(train_df, tr_vecs, test_df, te_vecs, arms_data, cache, *, tool_cap_profile, p_dark_te, alpha_sg_te, ranking_arm, k=18):
     sim_matrix = te_vecs @ tr_vecs.T
-    fusion_scores = arms_data["Fusion_Num_VLM_FairCal"]["rank_score"]
+    fusion_scores = arms_data[ranking_arm]["rank_score"]
     order = np.argsort(-fusion_scores)[:k]
 
     samples = []
@@ -745,20 +825,30 @@ def generate_top_k_briefs(train_df, tr_vecs, test_df, te_vecs, arms_data, cache,
             "s_vlm_zeroshot_crop": round(float(arms_data["VLM_ZeroShot_Crop"]["rank_score"][pos]), 4),
             "s_vlm_caserag": round(float(arms_data["VLM_CaseRAG"]["rank_score"][pos]), 4),
             "fusion_num_vlm_faircal": round(float(arms_data["Fusion_Num_VLM_FairCal"]["prob"][pos]), 4),
+            "fusion_softgate_pdark_faircal": round(float(arms_data["Fusion_SoftGate_pDark_FairCal"]["prob"][pos]), 4),
+        }
+        case_tool_profile = {
+            "ranking_arm": ranking_arm,
+            "p_dark": round(float(p_dark_te[pos]), 4),
+            "alpha_vlm": round(float(alpha_sg_te[pos]), 4),
+            "offline_capability_summary": tool_cap_profile,
         }
         b64, sha = preprocess_image(DDI_ROOT / "Files_files" / row["DDI_file"], max_side=512)
         brief = _cached_call(
             cache, "grounded_brief", f"{int(row['DDI_ID'])}:{sha}", PROMPT_VER_BRIEF,
             vlm_grounded_brief, int(row["DDI_ID"]), b64, sha, numeric_info,
-            str(row["est_skin_tone"]), similar_cases, cache,
+            str(row["est_skin_tone"]), similar_cases, cache, tool_profile=case_tool_profile,
         )
         samples.append({
             "rank": rank,
+            "ranking_arm": ranking_arm,
             "ddi_id": int(row["DDI_ID"]),
             "ddi_file": str(row["DDI_file"]),
             "true_malignant": bool(row["malignant"]),
             "true_skin_tone": int(row["skin_tone"]),
             "est_skin_tone": str(row["est_skin_tone"]),
+            "p_dark": round(float(p_dark_te[pos]), 4),
+            "alpha_vlm": round(float(alpha_sg_te[pos]), 4),
             "disease": str(row["disease"]),
             "auto_ita_group": str(row["auto_ita"]),
             "numeric_info": numeric_info,
@@ -784,6 +874,8 @@ def plot_comparison(summary_df, breakdown_df):
         "VLM_CaseRAG",
         "Fusion_Num_VLM",
         "Fusion_Num_VLM_FairCal",
+        "Fusion_SoftGate_pDark",
+        "Fusion_SoftGate_pDark_FairCal",
         "Selective_VLM_UncertainOrDark",
     ]
     short_labels = {
@@ -797,11 +889,13 @@ def plot_comparison(summary_df, breakdown_df):
         "VLM_CaseRAG": "VLM\nCaseRAG",
         "Fusion_Num_VLM": "Fusion\nNum+RAG",
         "Fusion_Num_VLM_FairCal": "Fusion\nFairCal",
+        "Fusion_SoftGate_pDark": "SoftGate\npDark",
+        "Fusion_SoftGate_pDark_FairCal": "SoftGate\nFairCal",
         "Selective_VLM_UncertainOrDark": "Selective\nUnc/Dark",
     }
 
     sub = summary_df.set_index("arm").loc[arms_order].reset_index()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(18.0, 6.8), gridspec_kw={"width_ratios": [1.25, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(20.5, 7.2), gridspec_kw={"width_ratios": [1.35, 1.05]})
     fig.patch.set_facecolor("white")
 
     x = np.arange(len(sub))
@@ -809,23 +903,23 @@ def plot_comparison(summary_df, breakdown_df):
     ax1.bar(x - w / 2, sub["auroc"], width=w, label="AUROC", color="#2B5B84")
     ax1.bar(x + w / 2, sub["auprc"], width=w, label="AUPRC (AP)", color="#E07A5F")
     ax1.set_xticks(x)
-    ax1.set_xticklabels([short_labels[a] for a in sub["arm"]], fontsize=8.0)
-    ax1.set_ylim(0.0, 1.06)
+    ax1.set_xticklabels([short_labels[a] for a in sub["arm"]], fontsize=7.8)
+    ax1.set_ylim(0.0, 1.08)
     ax1.set_ylabel("分数 (Score)", fontsize=10)
-    ax1.set_title("DDI 90 例盲测：Round 2 各方案 AUROC / AUPRC 对比", fontsize=11.5, fontweight="bold", pad=12)
+    ax1.set_title("DDI 90 例盲测：各方案 AUROC / AUPRC 对比", fontsize=11.5, fontweight="bold", pad=12)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
     ax1.legend(loc="upper left", frameon=False, fontsize=9)
 
     for i, row in sub.iterrows():
-        ax1.text(i - w / 2, row["auroc"] + 0.014, f"{row['auroc']:.2f}", ha="center", va="bottom", fontsize=7.2, color="#1D3F5E")
-        ax1.text(i + w / 2, row["auprc"] + 0.014, f"{row['auprc']:.2f}", ha="center", va="bottom", fontsize=7.2, color="#9C4630")
+        ax1.text(i - w / 2, row["auroc"] + 0.014, f"{row['auroc']:.2f}", ha="center", va="bottom", fontsize=6.8, color="#1D3F5E")
+        ax1.text(i + w / 2, row["auprc"] + 0.014, f"{row['auprc']:.2f}", ha="center", va="bottom", fontsize=6.8, color="#9C4630")
         if row["max_tie_count"] > 1:
-            top_y = max(row["auroc"], row["auprc"]) + 0.075
+            top_y = max(row["auroc"], row["auprc"]) + 0.078
             ax1.text(i, min(0.99, top_y), f"同分={int(row['max_tie_count'])}", ha="center", va="bottom",
-                     fontsize=7.2, fontweight="bold", color="#B22222",
-                     bbox=dict(boxstyle="round,pad=0.2", fc="#FFF0F0", ec="#E09090", lw=0.7))
+                     fontsize=7.0, fontweight="bold", color="#B22222",
+                     bbox=dict(boxstyle="round,pad=0.18", fc="#FFF0F0", ec="#E09090", lw=0.7))
 
     key_arms = [
         "ViT_Raw_P0",
@@ -833,8 +927,9 @@ def plot_comparison(summary_df, breakdown_df):
         "Numeric_Stack_FairCal",
         "VLM_ZeroShot_Crop",
         "VLM_CaseRAG",
-        "Fusion_Num_VLM",
         "Fusion_Num_VLM_FairCal",
+        "Fusion_SoftGate_pDark",
+        "Fusion_SoftGate_pDark_FairCal",
         "Selective_VLM_UncertainOrDark",
     ]
     bd = breakdown_df[(breakdown_df["strata_by"] == "skin_tone") & (breakdown_df["arm"].isin(key_arms))].copy()
@@ -847,17 +942,17 @@ def plot_comparison(summary_df, breakdown_df):
         vals = [float(bd.loc[(bd["arm"] == a) & (bd["group"] == g), "sens_at_spec80"].values[0]) for a in key_arms]
         bars = ax2.bar(x2 + (idx_g - 1) * w2, vals, width=w2, label=labels_g[g], color=colors[g])
         for bx, val in zip(bars, vals):
-            ax2.text(bx.get_x() + bx.get_width() / 2, val + 0.015, f"{val:.2f}", ha="center", va="bottom", fontsize=6.8)
+            ax2.text(bx.get_x() + bx.get_width() / 2, val + 0.015, f"{val:.2f}", ha="center", va="bottom", fontsize=6.6)
 
     for idx_a, a in enumerate(key_arms):
         gap = float(bd.loc[(bd["arm"] == a) & (bd["group"] == "12"), "max_min_gap"].values[0])
         max_v = max(float(bd.loc[(bd["arm"] == a) & (bd["group"] == g), "sens_at_spec80"].values[0]) for g in GROUPS)
         ax2.text(idx_a, min(1.06, max_v + 0.08), f"Gap={gap:.2f}", ha="center", va="bottom",
-                 fontsize=7.2, color="#333333",
-                 bbox=dict(boxstyle="round,pad=0.18", fc="#F7F7F7", ec="#CCCCCC", lw=0.6))
+                 fontsize=7.0, color="#333333",
+                 bbox=dict(boxstyle="round,pad=0.16", fc="#F7F7F7", ec="#CCCCCC", lw=0.6))
 
     ax2.set_xticks(x2)
-    ax2.set_xticklabels([short_labels[a] for a in key_arms], fontsize=8.0)
+    ax2.set_xticklabels([short_labels[a] for a in key_arms], fontsize=7.8)
     ax2.set_ylim(0.0, 1.18)
     ax2.set_ylabel("Sens@Spec≥80% (全局阈值)", fontsize=10)
     ax2.set_title("按真实 Fitzpatrick 肤色分层的敏感度与组间差距", fontsize=11.5, fontweight="bold", pad=12)
@@ -868,6 +963,79 @@ def plot_comparison(summary_df, breakdown_df):
 
     plt.tight_layout(pad=1.6)
     fig.savefig(OUT_DIR / "ddi_comparison.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_softgate_curve(sg_cal, test_df, p_dark_te, alpha_sg_te, breakdown_df):
+    plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
+    plt.rcParams["axes.unicode_minus"] = False
+
+    fig = plt.figure(figsize=(16.5, 6.8))
+    fig.patch.set_facecolor("white")
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1.0], height_ratios=[1.0, 1.0], hspace=0.40, wspace=0.25)
+    ax_l = fig.add_subplot(gs[:, 0])
+    ax_rt = fig.add_subplot(gs[0, 1])
+    ax_rb = fig.add_subplot(gs[1, 1])
+
+    # Left: alpha(p_dark) curve + test-90 p_dark scatter by true skin_tone
+    grid = np.linspace(0.0, 1.0, 200)
+    curve = softgate_alpha(grid, sg_cal["best_a0"], sg_cal["best_gamma"])
+    ax_l.axvspan(0.0, 0.25, color="#EAF3FA", alpha=0.7, label="浅中肤色主导区 (p_dark < 0.25)")
+    ax_l.axvspan(0.55, 1.0, color="#FDF0EC", alpha=0.7, label="深肤色增强区 (p_dark > 0.55)")
+    ax_l.plot(grid, curve, color="#1D3F5E", lw=2.5,
+              label=f"α(p_dark) = clip({sg_cal['best_a0']:.2f} + {sg_cal['best_gamma']:.2f}·p_dark, 0.05, 0.90)")
+
+    rng = np.random.default_rng(SEED)
+    tone_colors = {"12": "#4C9BE8", "34": "#E09F3E", "56": "#9E2A2B"}
+    tone_names = {"12": "真实 FST I–II (n=30)", "34": "真实 FST III–IV (n=30)", "56": "真实 FST V–VI (n=30)"}
+    y_offsets = {"12": -0.045, "34": -0.075, "56": -0.105}
+    for g in GROUPS:
+        m = (test_df["skin_str"] == g).to_numpy()
+        xs = p_dark_te[m]
+        ys = np.full_like(xs, 0.22 + y_offsets[g]) + rng.uniform(-0.008, 0.008, size=len(xs))
+        ax_l.scatter(xs, ys, s=34, alpha=0.82, color=tone_colors[g], edgecolors="white", linewidths=0.5, label=tone_names[g])
+        ax_l.scatter(xs, alpha_sg_te[m], s=22, alpha=0.45, color=tone_colors[g], marker="o")
+
+    ax_l.set_xlim(-0.02, 1.02)
+    ax_l.set_ylim(0.05, 0.92)
+    ax_l.set_xlabel("估计深肤色概率 p_dark = P(FST 56 | 图像)", fontsize=10)
+    ax_l.set_ylabel("VLM Case-RAG 融合权重 α", fontsize=10)
+    ax_l.set_title("连续单调软门控曲线与 test-90 样本 p_dark 分布", fontsize=11.5, fontweight="bold", pad=10)
+    ax_l.grid(True, linestyle="--", alpha=0.35)
+    ax_l.spines["top"].set_visible(False)
+    ax_l.spines["right"].set_visible(False)
+    ax_l.legend(loc="center left", bbox_to_anchor=(0.015, 0.36), fontsize=7.8, frameon=True, facecolor="white", framealpha=0.92)
+
+    # Right top & bottom: Sens@Spec80 and AUROC across 12/34/56
+    cmp_arms = [
+        ("ViT_Raw_P0", "ViT Raw", "#7D8597"),
+        ("Numeric_Stack", "Numeric Stack", "#4EA8DE"),
+        ("Fusion_Num_VLM_FairCal", "固定融合+FairCal", "#E07A5F"),
+        ("Fusion_SoftGate_pDark", "SoftGate pDark", "#1D3557"),
+    ]
+    bd = breakdown_df[breakdown_df["strata_by"] == "skin_tone"]
+    xg = np.arange(len(GROUPS))
+    bw = 0.19
+
+    for ax, metric, title, ylim in (
+        (ax_rt, "sens_at_spec80", "分肤色敏感度 Sens@Spec≥80% 对比", (0.0, 1.05)),
+        (ax_rb, "auroc", "分肤色判别力 AUROC 对比", (0.30, 1.12)),
+    ):
+        for idx, (arm, lbl, col) in enumerate(cmp_arms):
+            vals = [float(bd.loc[(bd["arm"] == arm) & (bd["group"] == g), metric].values[0]) for g in GROUPS]
+            bars = ax.bar(xg + (idx - 1.5) * bw, vals, width=bw, label=lbl, color=col)
+            for bx, v in zip(bars, vals):
+                ax.text(bx.get_x() + bx.get_width() / 2, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=7.0)
+        ax.set_xticks(xg)
+        ax.set_xticklabels(["FST I–II (12)", "FST III–IV (34)", "FST V–VI (56)"], fontsize=9.2)
+        ax.set_ylim(*ylim)
+        ax.set_title(title, fontsize=10.5, fontweight="bold", pad=8)
+        ax.grid(axis="y", linestyle="--", alpha=0.35)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+    ax_rt.legend(loc="upper right", ncol=2, fontsize=7.8, frameon=False)
+    fig.savefig(OUT_DIR / "softgate_curve.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -1002,6 +1170,20 @@ def main():
     }
 
     fus_cal = fit_cal45_fusion(l_num_tr[cal_pos], s_rag_cal, y_cal, tone_cal, fixed_blend_w=args.blend_w)
+    p_dark_cal = vis_skin_p_tr[cal_pos, 2]
+    sg_cal = fit_softgate_pdark(l_num_tr[cal_pos], s_rag_cal, p_dark_cal, y_cal, tone_cal)
+    tool_cap_profile = build_tool_capability_profile(
+        y_tr, tone_tr,
+        {
+            "ResNet50_Raw_P0": p_rr_tr,
+            "ViT_Raw_P0": p_vr_tr,
+            "ResNet50_TTA_Bal": p_rt_tr,
+            "ViT_TTA_Bal": p_vt_tr,
+            "Numeric_Stack": l_num_tr,
+        },
+        y_cal, tone_cal,
+        {"VLM_ZeroShot_Crop": s_zs_cal, "VLM_CaseRAG": s_rag_cal},
+    )
     cal45_diag = {
         "rag_mode": args.rag_mode,
         "prompt_ver": args.prompt_ver,
@@ -1019,6 +1201,12 @@ def main():
             "std_blend_best_w": fus_cal["best_blend_w"],
             "std_blend_oof_logloss": round(fus_cal["oof_blend_logloss"], 4),
         },
+        "softgate_pdark_cal45": {
+            "best_a0": sg_cal["best_a0"],
+            "best_gamma": sg_cal["best_gamma"],
+            "oof_logloss": round(sg_cal["oof_logloss"], 4),
+        },
+        "tool_capability_profile": tool_cap_profile,
         "auroc_cal45": {
             "Numeric_Stack": group_aurocs(y_cal, l_num_tr[cal_pos], tone_cal),
             "Numeric_Stack_kNN": group_aurocs(y_cal, l_knn_tr[cal_pos], tone_cal),
@@ -1026,6 +1214,7 @@ def main():
             "VLM_CaseRAG": group_aurocs(y_cal, s_rag_cal, tone_cal),
             "Fusion_Cal45_LogReg_OOF": group_aurocs(y_cal, fus_cal["oof_lr_l"], tone_cal),
             "Fusion_Cal45_StdBlend_OOF": group_aurocs(y_cal, fus_cal["oof_blend_l"], tone_cal),
+            "Fusion_SoftGate_pDark_OOF": group_aurocs(y_cal, sg_cal["oof_l"], tone_cal),
         },
     }
     (OUT_DIR / "cal45_diagnostics.json").write_text(json.dumps(cal45_diag, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -1122,6 +1311,22 @@ def main():
     l_fus_fair_te, p_fus_fair_te = apply_faircal(l_fus_te, est_skin_te, eb_deltas)
     l_fus_fair_direct_te, p_fus_fair_direct_te = apply_faircal(l_fus_te, est_skin_te, fc_fus_cal45_direct["deltas"])
 
+    # SoftGate_pDark + FairCal (strictly zero test-90 information)
+    p_dark_tr = vis_skin_p_tr[:, 2]
+    p_dark_te = vis_skin_p_te[:, 2]
+    p_sg_te, l_sg_te, alpha_sg_te = sg_cal["predict"](l_num_te, s_rag_te, p_dark_te)
+    alpha_tr_561 = softgate_alpha(p_dark_tr, sg_cal["best_a0"], sg_cal["best_gamma"])
+    sg_alpha_g, sg_deltas = {}, {}
+    for g in GROUPS:
+        alpha_g = float(np.mean(alpha_tr_561[est_skin_tr == g]))
+        sg_alpha_g[g] = alpha_g
+        shrink = fc_rag_cal45["n_ben"][g] / (fc_rag_cal45["n_ben"][g] + 20.0)
+        sg_deltas[g] = sg_cal["cal_slope"] * (
+            (1.0 - alpha_g) / sg_cal["sd_num"] * fc_num_tr["deltas"][g]
+            + alpha_g / sg_cal["sd_vlm"] * shrink * fc_rag_cal45["deltas"][g]
+        )
+    l_sg_fair_te, p_sg_fair_te = apply_faircal(l_sg_te, est_skin_te, sg_deltas)
+
     # Selective_VLM_UncertainOrDark: threshold purely from train_561 OOF 30th percentile of |p_num - 0.5|
     u_thresh = float(np.quantile(np.abs(p_num_tr - 0.5), 0.30))
     sel_mask = (est_skin_te == "56") | (np.abs(p_num_te - 0.5) <= u_thresh)
@@ -1150,6 +1355,8 @@ def main():
         "VLM_CaseRAG": {"rank_score": s_rag_te, "prob": p_rag_te, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": 180},
         "Fusion_Num_VLM": {"rank_score": l_fus_te, "prob": p_fus_te, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": 180},
         "Fusion_Num_VLM_FairCal": {"rank_score": l_fus_fair_te, "prob": p_fus_fair_te, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": 180},
+        "Fusion_SoftGate_pDark": {"rank_score": l_sg_te, "prob": p_sg_te, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": 180},
+        "Fusion_SoftGate_pDark_FairCal": {"rank_score": l_sg_fair_te, "prob": p_sg_fair_te, "censored_rate": cens_rag, "abstain_rate": abst_rag, "api_calls": 180},
         "Selective_VLM_UncertainOrDark": {"rank_score": l_sel_te, "prob": p_sel_te, "censored_rate": cens_sel, "abstain_rate": abst_sel, "api_calls": n_sel_calls},
     }
 
@@ -1161,6 +1368,8 @@ def main():
     breakdown_df.to_csv(OUT_DIR / "ddi_skin_tone_breakdown.csv", index=False)
 
     per_case = test_df[["DDI_ID", "DDI_file", "skin_tone", "malignant", "disease", "auto_ita", "est_skin_tone"]].copy()
+    per_case["p_dark"] = p_dark_te
+    per_case["alpha_vlm"] = alpha_sg_te
     for name, cfg in arms_data.items():
         per_case[f"score_{name}"] = cfg["rank_score"]
         per_case[f"prob_{name}"] = cfg["prob"]
@@ -1175,17 +1384,30 @@ def main():
         "est_skin_tone_test90_acc": round(float(accuracy_score(tone_te, est_skin_te)), 4),
         "est_skin_tone_test90_macro_f1": round(float(f1_score(tone_te, est_skin_te, labels=list(GROUPS), average="macro", zero_division=0)), 4),
         "caserag_ab_swap_corr_test90": round(float(np.corrcoef([r["s_forward"] for r in te_caserag], [r["s_swap"] for r in te_caserag])[0, 1]), 4),
+        "tool_capability_profile": tool_cap_profile,
+        "softgate_pdark": {
+            "best_a0": sg_cal["best_a0"],
+            "best_gamma": sg_cal["best_gamma"],
+            "cal45_oof_logloss": round(sg_cal["oof_logloss"], 4),
+            "cal45_oof_auroc": _round_aurocs(group_aurocs(y_cal, sg_cal["oof_l"], tone_cal)),
+            "train561_mean_alpha_by_est_tone": {k: round(v, 4) for k, v in sg_alpha_g.items()},
+            "faircal_deltas": {k: round(v, 4) for k, v in sg_deltas.items()},
+            "test90_alpha_quantiles": [round(float(q), 4) for q in np.quantile(alpha_sg_te, [0.0, 0.25, 0.5, 0.75, 1.0])],
+        },
         "fusion_cal45_vs_std_blend_on_test90": {
             "cal45_logreg_auroc": round(float(roc_auc_score(y_te, l_fus_lr)), 4),
             "std_blend_auroc": round(float(roc_auc_score(y_te, l_fus_blend)), 4),
             "cal45_direct_faircal_auroc": round(float(roc_auc_score(y_te, l_fus_fair_direct_te)), 4),
             "eb_prior_faircal_auroc": round(float(roc_auc_score(y_te, l_fus_fair_te)), 4),
+            "softgate_pdark_auroc": round(float(roc_auc_score(y_te, l_sg_te)), 4),
+            "softgate_pdark_faircal_auroc": round(float(roc_auc_score(y_te, l_sg_fair_te)), 4),
         },
         "faircal_offsets": {
             "numeric_stack_train561": fc_num_tr,
             "caserag_cal45": fc_rag_cal45,
             "fusion_cal45_direct": fc_fus_cal45_direct,
             "fusion_eb_prior_deltas": {k: round(v, 4) for k, v in eb_deltas.items()},
+            "softgate_eb_prior_deltas": {k: round(v, 4) for k, v in sg_deltas.items()},
         },
         "selective_routing": {
             "uncertainty_margin_thresh_train561_p30": round(u_thresh, 4),
@@ -1198,14 +1420,25 @@ def main():
             "VLM_CaseRAG_vs_VLM_ZeroShot_Crop": paired_bootstrap_delta(y_te, s_rag_te, s_zs_te),
             "Fusion_Num_VLM_vs_Numeric_Stack": paired_bootstrap_delta(y_te, l_fus_te, l_num_te),
             "Fusion_Num_VLM_FairCal_vs_Numeric_Stack": paired_bootstrap_delta(y_te, l_fus_fair_te, l_num_te),
+            "Fusion_SoftGate_pDark_vs_Numeric_Stack": paired_bootstrap_delta(y_te, l_sg_te, l_num_te),
+            "Fusion_SoftGate_pDark_vs_ViT_Raw_P0": paired_bootstrap_delta(y_te, l_sg_te, p_vr_te),
+            "Fusion_SoftGate_pDark_vs_Fusion_Num_VLM": paired_bootstrap_delta(y_te, l_sg_te, l_fus_te),
+            "Fusion_SoftGate_pDark_FairCal_vs_Numeric_Stack": paired_bootstrap_delta(y_te, l_sg_fair_te, l_num_te),
+            "Fusion_SoftGate_pDark_FairCal_vs_ViT_Raw_P0": paired_bootstrap_delta(y_te, l_sg_fair_te, p_vr_te),
+            "Fusion_SoftGate_pDark_FairCal_vs_Fusion_Num_VLM": paired_bootstrap_delta(y_te, l_sg_fair_te, l_fus_te),
             "Selective_VLM_vs_Numeric_Stack": paired_bootstrap_delta(y_te, l_sel_te, l_num_te),
             "VLM_CaseRAG_vs_Numeric_Stack_kNN": paired_bootstrap_delta(y_te, s_rag_te, l_knn_te),
         },
     }
     (OUT_DIR / "round2_diagnostics.json").write_text(json.dumps(round2_diag, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    generate_top_k_briefs(train_df, tr_vecs, test_df, te_vecs, arms_data, cache, k=18)
+    generate_top_k_briefs(
+        train_df, tr_vecs, test_df, te_vecs, arms_data, cache,
+        tool_cap_profile=tool_cap_profile, p_dark_te=p_dark_te, alpha_sg_te=alpha_sg_te,
+        ranking_arm="Fusion_SoftGate_pDark_FairCal", k=18,
+    )
     plot_comparison(summary_df, breakdown_df)
+    plot_softgate_curve(sg_cal, test_df, p_dark_te, alpha_sg_te, breakdown_df)
 
     print("Done! Round 2 Summary:")
     print(summary_df.to_string(index=False))
