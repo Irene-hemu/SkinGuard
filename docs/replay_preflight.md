@@ -43,3 +43,7 @@ scripts/replay_local.sh skinguard.replay.tools fit
 scripts/replay_local.sh skinguard.replay.local
 scripts/replay_local.sh skinguard.replay.trials
 ```
+
+## 更新
+
+用户已批准记录 AUROC 偏差后继续。按协议 v1.1 冻结第四次重建，其他三次仅作诊断。全部 651 例目标图与参考图的四路消息前缀已在本地逐项核验。重新计算的估计肤色有 1 例变化，不影响 contrastive_2m2b 检索。学校网关最小纯文本检查返回 HTTP 500，错误信息为“服务暂时不可用，请稍后重试”。

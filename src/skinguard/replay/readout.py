@@ -67,13 +67,18 @@ def choose(client, state, context, history=()):
 
 
 def synthetic():
+    import subprocess
     from PIL import Image
     from .base import ROOT
     from .gateway import Gateway, digest
-    client = Gateway(ROOT, "synthetic-" + digest([TAILS,TASK]))
+    version = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    require(not subprocess.check_output(["git","status","--porcelain"]), "commit before preflight")
+    directory = ROOT / "synthetic-v2"
+    directory.mkdir(exist_ok=True)
+    client = Gateway(directory, "synthetic-" + digest([TAILS,TASK]))
     pictures = [vlm.preprocess_image(Image.new("RGB", (size,size), color), max_side=size,
                                      jpeg_quality=95 if size == 512 else 90)[0]
-                for size,color in zip([384]*4+[512], ["red","blue","gray","yellow","green"])]
+                for size,color in zip([384]*4+[512], ["purple","blue","gray","yellow","orange"])]
     refs = [dict(b64=p, malignant=i%2==0, disease="synthetic", skin_tone="12", cosine_sim=.5)
             for i,p in enumerate(pictures[:4])]
     values = {}
@@ -83,6 +88,8 @@ def synthetic():
         require(client.call(arm, msg, "fixture") == response, "cache")
         values[arm] = parse(arm, response)
         print(arm, values[arm], flush=True)
+    require(all(not values[a]["abstain"] and not values[a]["censored"] for a in ("C+","C-")),
+            "invalid synthetic logprobs")
     print(paired(values))
     state = dict(remaining=2, slots=[dict(slot=1, initial=.2, risk=.2, observed={}, available=["D"])])
     actions = choose(client, state, "fixture")
@@ -91,6 +98,7 @@ def synthetic():
                dict(role="assistant", content=json.dumps({"actions":actions}))]
     state = dict(remaining=1, slots=[dict(slot=1, initial=.2, risk=.25, observed={"D":.4}, available=["M"])])
     require(choose(client, state, "fixture", history) == [dict(slot=1,tool="M")], "second action")
+    (ROOT/"synthetic_pass.json").write_text(json.dumps(dict(version=version, values=values)))
     print(client.db.execute("SELECT COUNT(*), SUM(tokens) FROM attempts").fetchone())
 
 

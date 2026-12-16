@@ -49,7 +49,7 @@ def schedule(raw, lookup, budget, choose, seed):
                       available=[t for t, bit in BITS.items() if not mask[i] & bit])
                  for j,i in enumerate(candidates)]
         state = dict(remaining=left, slots=slots)
-        actions = choose(state)
+        actions = choose.round(state, trace) if hasattr(choose, "round") else choose(state)
         validate(actions, state)
         trace.append(dict(state=state, actions=actions, feedback=[]))
         if not actions:
@@ -77,6 +77,8 @@ def run_policy(data, fold, pool, choose, budgets=BUDGET):
             j = idx[i]
             return data[str(mask)][j], None if tool == "M" else data[tool][j]
 
+        if hasattr(choose, "begin"):
+            choose.begin(f)
         scores[idx], count, trace = schedule(scores[idx], lookup, budget, choose, 42+f)
         spent.append(count)
         logs.append(trace)

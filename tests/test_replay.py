@@ -126,3 +126,49 @@ def test_pilot_gate_counts_cases_and_calls():
     assert len(score_cases(Inputs(),client,True)) == 20 and client.calls == 80
     with pytest.raises(ValueError, match="pilot"):
         score_cases(Inputs(),Fixture(2),True)
+
+
+def test_end_to_end_without_network(tmp_path):
+    import json
+    import pandas as pd
+    from skinguard.replay.run import execute
+    from skinguard.replay.readout import TASK
+    from skinguard.replay.schedule import policy_fixed
+
+    class Fixtures:
+        entries = [dict(index=i, pilot=i<20) for i in range(651)]
+
+        def payload(self, entry):
+            return {arm:entry["index"] for arm in ("B+","B-","C+","C-")}
+
+    class Mock:
+        def __init__(self):
+            self.calls = 0
+            self.turns = 0
+
+        def call(self, arm, msg, context):
+            if arm == "A3":
+                self.turns += 1
+                state = json.loads(msg[-1]["content"][len(TASK):])
+                actions = policy_fixed(state) if len(msg) == 1 else []
+                return dict(content=json.dumps({"actions":actions}))
+            self.calls += 1
+            if arm.startswith("B"):
+                return dict(content=str(msg%101))
+            top = [dict(token="A",logprob=-.2),dict(token="B",logprob=-2.)]
+            return dict(logprobs=dict(content=[dict(token="A",top_logprobs=top)]))
+
+    rng = np.random.default_rng(42)
+    df = pd.DataFrame(dict(y=rng.integers(0,2,651)))
+    fold = np.arange(651)%5+1
+    folds = [(np.where(fold!=f)[0],np.where(fold==f)[0]) for f in range(1,6)]
+    pool = np.arange(651)<464
+    tools = {k:rng.random(651) for k in ["V","D","D0","E0",*map(str,range(8))]}
+    client = Mock()
+    execute(Fixtures(),client,tools,df,folds,fold,pool,np.resize(["12","34","56"],651),tmp_path,False)
+    assert client.calls == 2604 and client.turns == 10
+    assert json.loads((tmp_path/"actions.json").read_text())["spent"] == [5]*5
+    with np.load(tmp_path/"scheduled.npz") as output:
+        assert np.array_equal(output["A3"],output["A2_matched"])
+    with np.load(tmp_path/"visual.npz") as output:
+        assert set(output.files) == {"B1","B1mirror","C1","C1single","hard","D0","E0","B2","B2E","C2E","D1","D2"}
