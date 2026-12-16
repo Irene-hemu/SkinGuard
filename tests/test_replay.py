@@ -172,3 +172,21 @@ def test_end_to_end_without_network(tmp_path):
         assert np.array_equal(output["A3"],output["A2_matched"])
     with np.load(tmp_path/"visual.npz") as output:
         assert set(output.files) == {"B1","B1mirror","C1","C1single","hard","D0","E0","B2","B2E","C2E","D1","D2"}
+
+
+def test_only_integer_readouts_use_schema(tmp_path):
+    import httpx
+    import json
+    from skinguard.replay.gateway import Gateway, RETURNED
+    bodies = []
+
+    def respond(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200,json=dict(model=RETURNED,choices=[dict(message=dict(content="42"))]))
+
+    client = Gateway(tmp_path,"test",httpx.MockTransport(respond))
+    for arm in ["B+","B-","C+","C-","A3"]:
+        client.call(arm, [], "fixture")
+    assert bodies[0]["response_format"] == bodies[1]["response_format"]
+    assert bodies[0]["response_format"]["json_schema"]["schema"] == dict(type="integer",minimum=0,maximum=100)
+    assert all("response_format" not in b for b in bodies[2:])

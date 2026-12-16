@@ -73,7 +73,7 @@ def synthetic():
     from .gateway import Gateway, digest
     version = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     require(not subprocess.check_output(["git","status","--porcelain"]), "commit before preflight")
-    directory = ROOT / "synthetic-v2"
+    directory = ROOT / "synthetic-v3"
     directory.mkdir(exist_ok=True)
     client = Gateway(directory, "synthetic-" + digest([TAILS,TASK]))
     pictures = [vlm.preprocess_image(Image.new("RGB", (size,size), color), max_side=size,

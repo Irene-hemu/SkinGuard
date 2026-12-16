@@ -46,6 +46,12 @@ class Gateway:
                       max_tokens=4 if ab else (256 if arm.startswith("A3") else 16))
         if ab:
             params.update(logprobs=True, top_logprobs=20)
+        if arm in ("B+", "B-"):
+            params["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "rating", "strict": True,
+                                "schema": {"type": "integer", "minimum": 0, "maximum": 100}},
+            }
         key = digest([self.version, URL, RETURNED, arm, params, context])
         rows = self.db.execute("SELECT status,response FROM attempts WHERE key=? ORDER BY id", (key,)).fetchall()
         if rows and rows[-1][1]:
