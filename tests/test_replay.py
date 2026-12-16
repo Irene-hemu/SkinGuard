@@ -97,3 +97,32 @@ def test_bootstrap_and_ties():
     draws = np.random.default_rng(42).integers(10,size=(100,10))
     result = compare(a,a,y,ids,draws)
     assert result["low"] == result["high"] == result["delta"] == 0
+
+
+def test_pilot_gate_counts_cases_and_calls():
+    from skinguard.replay.trials import score_cases
+
+    class Inputs:
+        entries = [dict(index=i, pilot=True) for i in range(20)]
+
+        def payload(self, entry):
+            return {arm:entry["index"] for arm in ("B+","B-","C+","C-")}
+
+    class Fixture:
+        def __init__(self, censored):
+            self.censored = censored
+            self.calls = 0
+
+        def call(self, arm, msg, context):
+            self.calls += 1
+            if arm.startswith("B"):
+                return dict(content="50")
+            tokens = [dict(token="A", logprob=-.2)]
+            if msg >= self.censored:
+                tokens.append(dict(token="B", logprob=-2))
+            return dict(logprobs=dict(content=[dict(token="A", top_logprobs=tokens)]))
+
+    client = Fixture(1)
+    assert len(score_cases(Inputs(),client,True)) == 20 and client.calls == 80
+    with pytest.raises(ValueError, match="pilot"):
+        score_cases(Inputs(),Fixture(2),True)
