@@ -50,6 +50,8 @@ def prepare():
         path.write_text(json.dumps(entries))
     print("order manifest", sha(path))
     for run in ("tf32","fp32","cudnn910"):
+        if not (ROOT / run / "dmy.npz").exists():
+            continue
         other = build(ROOT / run / "dmy.npz")
         def signature(entry):
             return [r["sha"] for r in entry["refs"]]

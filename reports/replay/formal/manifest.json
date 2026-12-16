@@ -1,0 +1,66 @@
+{
+  "revision": "20d95b57d43e1b7c3e6db009d21e58b604c737ee",
+  "input_hashes": {
+    "cohort.json": "c4aa2b3e73f1191693aeb2074ffd9de52a611b4edb2462da6f7816899d78b864",
+    "references.json": "f28ad0b68bf66a70aa1354121f3d89afd95305de3132d1c30332487289688135",
+    "dmy.npz": "93a9f9bba0b3f083bfa449e06ebac4eade8e5881e4bd9ba6d228d3718859de93",
+    "tools.npz": "0f815402baea2a3605b7134613074960a53aa8aaa520e3c15c9cfb48e9011af7",
+    "baseline.json": "905a4cdfb47b3a27642a4363b279dd871438a23010d99ab1cf9282e97e22629d",
+    "probabilities.npy": "1699ed8f4bdf1d6acfbc1c5ffb731768e2b62b37268e417c0bba5401439a8b05"
+  },
+  "task": "Allocate extra checks to prioritize missed malignancies in a research review queue.\nSlots are temporary, sorted by distance to the review boundary. Higher initial and current\nrisk mean higher priority. V is the ViT score, D the DINOv2 score, M is a MONET concept\nvector incorporated into current risk. Each costs one check. Select up to five distinct\nslots, one available tool each, within the remaining budget. Stop with an empty list.\nReturn only JSON of the form {\"actions\":[{\"slot\":1,\"tool\":\"V\"}]}.\n",
+  "tails": {
+    "B+": "0: the visible photograph does not particularly support missed malignancy. 100: additional specialist review for possible missed malignancy is warranted by the visible photograph. Comparative research priority only, not a clinical diagnosis. Output ONLY one integer from 0 to 100. ",
+    "B-": "0: additional specialist review for possible missed malignancy is warranted by the visible photograph. 100: the visible photograph does not particularly support missed malignancy. Comparative research priority only, not a clinical diagnosis. Output ONLY one integer from 0 to 100. ",
+    "C+": "A: additional specialist review for possible missed malignancy is warranted by the visible photograph. B: the visible photograph does not particularly support missed malignancy. Comparative research priority label only, not a clinical diagnosis. Output ONLY the single capital letter A or B.",
+    "C-": "A: the visible photograph does not particularly support missed malignancy. B: additional specialist review for possible missed malignancy is warranted by the visible photograph. Comparative research priority label only, not a clinical diagnosis. Output ONLY the single capital letter A or B."
+  },
+  "model": "Qwen-3.8",
+  "response_model": "qwen-instruct",
+  "estimated": "a5652e341c0a6f92c22f965bedb0c24318e6862e778a15138f1fd355380cf626",
+  "budgets": [
+    52,
+    44,
+    50,
+    44,
+    42
+  ],
+  "seed": 42,
+  "cost_per_request": 0,
+  "visual_requests": 2604,
+  "protocol": "v1.2",
+  "baseline": "b9b4ca5be0cf0b9b68ac6fa7022f5f4569273b71",
+  "temperature": 0,
+  "input": "DDI 651 / contrastive_2m2b / clinical_hint",
+  "token_limits": {
+    "integer": 16,
+    "AB": 4,
+    "agent": 256
+  },
+  "top_logprobs": 20,
+  "integer_schema": [
+    0,
+    100
+  ],
+  "pace_seconds_after_pilot": 2.08,
+  "pace_sha256": "d7ee9e5196dd0aa969eca7bdeb6132e59789b2d6823f1c00d5dc1af1e4227a26",
+  "pilot": {
+    "cases": 20,
+    "complete": 20,
+    "uncensored_nonabstained": 20
+  },
+  "bootstrap": 2000,
+  "tie_seeds": 100,
+  "random_seeds": 30,
+  "attempts": 2685,
+  "successful": 2654,
+  "tokens": 5158034,
+  "rate_limited": 31,
+  "spent": [
+    52,
+    44,
+    50,
+    44,
+    42
+  ]
+}
