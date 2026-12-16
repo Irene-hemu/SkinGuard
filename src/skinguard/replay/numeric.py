@@ -1,4 +1,5 @@
 """Rebuild original DMY predictions without reaching the network."""
+import os
 import json
 import numpy as np
 import torch
@@ -12,7 +13,8 @@ HEADS = ("resnet_raw", "resnet_tta", "vit_raw", "vit_tta")
 def rebuild():
     df, hist, splits, _, pool = dataset()
     cohort = sha(ROOT / "cohort.json")
-    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = os.environ.get("REPLAY_TF32", "1") == "1"
+    print("cuDNN", torch.backends.cudnn.version(), "TF32", torch.backends.cudnn.allow_tf32, flush=True)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.hub.set_dir(str(HUB.resolve()))
     if torch.cuda.is_available():

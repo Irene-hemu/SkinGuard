@@ -37,3 +37,63 @@ def test_scheduler_rejects_duplicate_before_lookup():
     from skinguard.replay.schedule import schedule
     with pytest.raises(ValueError, match="slot"):
         schedule([.2]*10, None, 5, lambda state: [{"slot": 1, "tool": "D"}]*2, 42)
+
+
+def test_gateway_cache_retry_and_drift(tmp_path):
+    import httpx
+    from skinguard.replay.gateway import Gateway, RETURNED
+    waits = []
+    calls = []
+
+    def respond(request):
+        calls.append(request.url.host)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"Retry-After": "90"})
+        return httpx.Response(200, json={"model": RETURNED if len(calls)<4 else "changed",
+                                        "choices": [{"message":{"content":"50"}}], "usage":{"total_tokens":5}})
+
+    def client():
+        return Gateway(tmp_path, "v1", httpx.MockTransport(respond), waits.append)
+
+    assert client().call("B+", [], 1)["content"] == "50"
+    assert client().call("B+", [], 1)["content"] == "50"
+    client().call("B-", [], 1)
+    assert waits == [90] and len(calls) == 3
+    with pytest.raises(ValueError, match="backend"):
+        client().call("B-", [], 2)
+    assert client().db.execute("SELECT count(*),sum(tokens) FROM attempts").fetchone() == (4,15)
+
+
+def test_reference_leak_and_directions():
+    from skinguard.replay.references import verify_refs
+    from skinguard.replay.readout import parse, paired, messages, TAILS
+    refs = [dict(ddi_id=i, malignant=i%2==0, disease="fixture", skin_tone="34",
+                 cosine_sim=.5, b64="image") for i in range(4)]
+    with pytest.raises(ValueError, match="leakage"):
+        verify_refs(refs, set(range(4)), 2)
+    with pytest.raises(ValueError, match="leakage"):
+        verify_refs(refs, set(range(3)), 5)
+    prefixes = [messages("target", refs, arm)[0]["content"][:-1] for arm in TAILS]
+    assert all(p == prefixes[0] for p in prefixes)
+    assert "ddi_id" not in str(prefixes)
+    values = {}
+    for arm, token in [("C+","A"), ("C-","B")]:
+        top = [dict(token=t,logprob=-.2 if t == token else -2.2) for t in "AB"]
+        values[arm] = parse(arm, dict(logprobs=dict(content=[dict(token=token, top_logprobs=top)])))
+    values.update({"B+": parse("B+",dict(content="66")), "B-":parse("B-",dict(content="24"))})
+    result = paired(values)
+    assert result["hard"] == 1 and result["C1"] == pytest.approx(2) and result["B1mirror"] == 71
+    with pytest.raises(ValueError):
+        parse("B+", dict(content="risk 45"))
+
+
+def test_bootstrap_and_ties():
+    from skinguard.replay.stats import compare, ranking, tie_keys
+    ids = np.arange(10)
+    y = (ids < 3).astype(int)
+    a = np.zeros(10)
+    detail = ranking(a, y, ids, tie_keys(ids))
+    assert (detail["hits"], detail["tied"], detail["seats"]) == (2,10,2)
+    draws = np.random.default_rng(42).integers(10,size=(100,10))
+    result = compare(a,a,y,ids,draws)
+    assert result["low"] == result["high"] == result["delta"] == 0
