@@ -8,12 +8,12 @@ class PacedGateway(run.Gateway):
         super().__init__(*args, **kwargs)
         # Include previous process activity, including retries. Cache hits never enter the hook.
         last = self.db.execute("SELECT max(started) FROM attempts").fetchone()[0]
-        self.after = time.monotonic() + max(0, (last or 0) + 2.08 - time.time())
+        self.after = time.monotonic() + max(0, (last or 0) + 2.60 - time.time())
         self.client.event_hooks["request"].append(self.pace)
 
     def pace(self, request):
         time.sleep(max(0, self.after - time.monotonic()))
-        self.after = time.monotonic() + 2.08
+        self.after = time.monotonic() + 2.60
 
 
 if __name__ == "__main__":

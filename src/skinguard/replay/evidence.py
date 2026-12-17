@@ -80,11 +80,12 @@ def prepare():
 
 
 def inject(msg, evidence):
+    system = [dict(role="system", content="Strict output protocol. Reply with exactly one ASCII letter, A or B. Never include explanations, reasoning, prefixes, punctuation or whitespace. Start immediately with the answer letter.")] if msg[0]["content"][-1]["text"].endswith("capital letter A or B.") else []
     parts = msg[0]["content"]
     require(len(parts) == 11 and parts[-1]["type"] == "text", "unexpected prompt")
     if not evidence:
-        return msg
-    return [dict(role="user", content=parts[:-1] + [
+        return system + msg if system else msg
+    return system + [dict(role="user", content=parts[:-1] + [
         dict(type="text", text=evidence + "\n" + parts[-1]["text"])])]
 
 
@@ -185,14 +186,14 @@ def execute(stage):
     save("pilot.json", result, verify)
     if stage == "pilot":
         return
-    groups = "PNE" if changes else "NE"
+    groups = "PNE"
     rest = batch(inputs, data, client, False, groups)
     for g in groups:
         result[g].update(rest[g])
-    if not changes:
+    if "P" not in groups:
         result["P"] = previous
     require(all(set(v) == set(previous) for v in result.values()), "case mismatch")
-    expected = 7812 if changes else 5288
+    expected = 7812
     require(client.db.execute("select count(response),count(distinct key) from attempts").fetchone()
             == (expected,expected), "ledger mismatch")
     save("values.json", result, verify)

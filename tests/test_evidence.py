@@ -31,3 +31,14 @@ def test_joint_inputs_have_no_metadata_and_leave_images_and_tail_untouched():
         assert parts[-1]["text"] == f[g] + "\ntail"
     with pytest.raises(ValueError):
         packets([0]*4, 0, 0, [np.nan]*12, [.9]*12, names)
+
+
+def test_ab_system_format_is_identical_for_all_groups():
+    from skinguard.replay.readout import TAILS
+    for arm in TAILS:
+        msg = [dict(role="user", content=list(range(10))+[dict(type="text", text=TAILS[arm])])]
+        outputs = [inject(msg, e) for e in ("", "base", "extended")]
+        if arm.startswith("C"):
+            assert all(len(o) == 2 and o[0]["role"] == "system" and o[0] == outputs[0][0] for o in outputs)
+        else:
+            assert all(len(o) == 1 for o in outputs)
