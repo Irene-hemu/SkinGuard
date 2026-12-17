@@ -1,0 +1,19 @@
+{
+  "revision": "506441cd9471e9af246570279495a3cae5d86782",
+  "pilot_changed": 20,
+  "requests": 7812,
+  "attempts": 7937,
+  "statuses": {
+    "200": 7812,
+    "429": 123,
+    "-1": 2
+  },
+  "tokens": 17139735,
+  "missing_usage": 0,
+  "seconds": 28735.48587679863,
+  "hashes": {
+    "run.json": "7caf7dd82d29a7600aa9a7de8ec02a19458ad9a8c9aecd45f043922c6877b655",
+    "pilot.json": "3c5599eacbf74fc5fc4cf64fc6cba7adaedc6b2f5665daad3ebbc92514540837",
+    "values.json": "83828de60a0d3a6e94b8ba992af3b6b50fc4fafe928342753fe402ca507a1e5d"
+  }
+}
