@@ -1,0 +1,9 @@
+second,third,guard,checks,closed,correct,fn,malignant_referred,exits,before,after,invalid,reversal
+switch_only,external,False,203,608,471,93,23,67,38,44,0,0
+replace,external,False,159,619,482,95,15,78,46,55,0,0
+fresh,external,False,162,614,476,95,19,73,42,49,0,0
+inherit,external,False,166,613,477,94,19,72,41,50,0,0
+inherit,external,True,127,591,462,92,27,48,29,33,28,1
+focused,external,False,156,620,480,95,14,79,46,53,0,0
+residual,external,False,175,612,467,89,24,71,38,40,0,0
+inherit,center,False,166,612,480,91,20,71,41,53,0,0

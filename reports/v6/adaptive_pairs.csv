@@ -1,0 +1,11 @@
+left,right,metric,delta,low,high
+midpoint_rule,boundary_rule,brier,-0.0015853515064064875,-0.0062625946779204505,0.0030032214059334352
+midpoint_rule,boundary_rule,fn,-17.0,-26.0,-9.0
+boundary_fixed,boundary_rule,brier,-0.0010787791325754632,-0.003354597615843656,0.0011532539174355918
+boundary_fixed,boundary_rule,fn,0.0,-4.0,4.0
+boundary_rule,boundary_text,brier,0.0004233527758057344,-0.001894138547747959,0.0025899621072843024
+boundary_rule,boundary_text,fn,-3.0,-7.0,0.0
+boundary_text,boundary_rag,brier,0.0011807369542624737,-0.0006216722286355952,0.0032761208607283514
+boundary_text,boundary_rag,fn,3.0,0.0,7.0
+boundary_rule,boundary_hybrid,brier,0.000407519196765728,-0.0003441570210186651,0.0015869238297834768
+boundary_rule,boundary_hybrid,fn,0.0,0.0,0.0
