@@ -12,7 +12,14 @@ import transformers as tf
 from PIL import Image, ImageOps
 from v6_text import MODEL, CARDS
 
-RUN = Path(".runtime/v6_p0")
+from v6_p0_track import TRACK
+
+RUN = Path(".runtime") / TRACK
+if TRACK == "v6_p0_4b":
+    MODEL = (
+        MODEL.parents[2]
+        / "models--Qwen--Qwen3.5-4B/snapshots/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+    )
 
 
 def digest(x):

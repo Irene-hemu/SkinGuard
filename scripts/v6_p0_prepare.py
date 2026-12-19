@@ -9,8 +9,10 @@ from scripts import v6_strict as strict
 from scripts.v6_route import load_text
 from skinguard.replay.base import ROOT, sha
 
-RUN = Path(".runtime/v6_p0")
-REPORT = Path("reports/v6_p0")
+from scripts.v6_p0_track import TRACK
+
+RUN = Path(".runtime") / TRACK
+REPORT = Path("reports") / TRACK
 CARDS = Path("../期末项目/project/src/knowledge_lab_20261217/contrasts.psv")
 
 
@@ -103,6 +105,11 @@ def main():
         matched=sum(r["same"] for r in rows if r["role"] == "E"),
     )
     assert len({r["id"] for r in rows if r["role"] == "E"}) == 651 and len(rows) == 1051
+    if TRACK == "v6_p0_4b":
+        manifest.update(
+            model="Qwen3.5-4B@851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+            baseline="A-rebuilt frozen 9B ordinal reference",
+        )
     print(manifest["matched"])
     (REPORT / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False)

@@ -1,0 +1,45 @@
+{
+  "base": "cf6260d4a83a31ed513a27c1931da75c1a439a6b",
+  "seed": 42,
+  "grid": [
+    0,
+    10,
+    15,
+    20
+  ],
+  "primary": [
+    65,
+    5,
+    15,
+    15
+  ],
+  "bootstrap": 5000,
+  "model": "Qwen3.5-4B@851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "transformers": "5.8.0",
+  "precision": "bf16",
+  "visual": "320x320 bicubic pad, M B M B",
+  "downstream": [
+    "replace",
+    "external"
+  ],
+  "baseline": "A-rebuilt frozen 9B ordinal reference",
+  "cut": "t_hard >=",
+  "prompt_source_sha256": "a39654462fce7383217123d1503cd068e0b91145583e626f2647d9415364857c",
+  "calibration": "fold C logistic C=1",
+  "python": "3.10.19",
+  "numpy": "1.24.4",
+  "pandas": "2.3.3",
+  "hashes": {
+    ".runtime/replay/v1/dmy.npz": "93a9f9bba0b3f083bfa449e06ebac4eade8e5881e4bd9ba6d228d3718859de93",
+    ".runtime/replay/v1/joint/values.json": "83828de60a0d3a6e94b8ba992af3b6b50fc4fafe928342753fe402ca507a1e5d",
+    ".runtime/replay/v1/references.json": "f28ad0b68bf66a70aa1354121f3d89afd95305de3132d1c30332487289688135",
+    ".runtime/replay/v1/cohort.json": "c4aa2b3e73f1191693aeb2074ffd9de52a611b4edb2462da6f7816899d78b864",
+    "../期末项目/project/src/knowledge_lab_20261217/contrasts.psv": "0a0b932d21156212d92940287dac580982b5cd401bb09fef72dca79703ebe234",
+    ".runtime/v6_images.npz": "7ce8e72a65d1be429486ac0478afe3db4d21307c454d37a9f7a1d8137f99f740",
+    ".runtime/v6_text.jsonl": "169a19c390adcc424ac96a821907dfe0f2c163354dc832d059ac00189204b862",
+    ".runtime/v6_p0_4b/inputs.json": "506b74dc4b5d6878c69d20218b0c55d73fc1e3850ded0d36bf6410683a969a34",
+    ".runtime/v6_p0_4b/banks.json": "a2df57466632e40ba5593b5b552d312fdc14e2f51d1226f79d1cff89c03cc595",
+    ".runtime/v6_p0_4b/frozen.csv": "ab09c9f3892008e1e84bfeaf585b69efafb7093aeb239fd95ffb38101e5d304b"
+  },
+  "matched": 156
+}
