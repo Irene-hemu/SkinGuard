@@ -1,0 +1,43 @@
+{
+  "base": "84fbc35105960b5a91773689f8693d33cb335386",
+  "seed": 42,
+  "arms": [
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "SO",
+    "SK"
+  ],
+  "grid": [
+    10,
+    15,
+    20,
+    25,
+    30
+  ],
+  "primary": "M4 vs C at 15%",
+  "negatives": "SO and SK vs M3; within fold and role derangements",
+  "q": 0.05,
+  "bootstrap": 5000,
+  "model": "Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "transformers": "5.8.0",
+  "precision": "bf16",
+  "rows": 1051,
+  "directions": 11218,
+  "fingerprint": "292e823a6b5cce290f470976936f67aeefe16cc845446aef616f5fe56ca2c429",
+  "code": "8b515bc3b5ca18ccc74b47c7df149cb2f5ba4cd8118be267294575de192dca75",
+  "input_sha": {
+    ".runtime/replay/v1/dmy.npz": "93a9f9bba0b3f083bfa449e06ebac4eade8e5881e4bd9ba6d228d3718859de93",
+    ".runtime/replay/v1/joint/values.json": "83828de60a0d3a6e94b8ba992af3b6b50fc4fafe928342753fe402ca507a1e5d",
+    ".runtime/replay/v1/references.json": "f28ad0b68bf66a70aa1354121f3d89afd95305de3132d1c30332487289688135",
+    ".runtime/replay/v1/cohort.json": "c4aa2b3e73f1191693aeb2074ffd9de52a611b4edb2462da6f7816899d78b864",
+    "../期末项目/project/src/knowledge_lab_20261217/contrasts.psv": "0a0b932d21156212d92940287dac580982b5cd401bb09fef72dca79703ebe234",
+    ".runtime/v6_images.npz": "7ce8e72a65d1be429486ac0478afe3db4d21307c454d37a9f7a1d8137f99f740",
+    ".runtime/v6_text.jsonl": "169a19c390adcc424ac96a821907dfe0f2c163354dc832d059ac00189204b862",
+    ".runtime/v6_p0_9b/inputs.json": "506b74dc4b5d6878c69d20218b0c55d73fc1e3850ded0d36bf6410683a969a34",
+    ".runtime/v6_p0_9b/banks.json": "a2df57466632e40ba5593b5b552d312fdc14e2f51d1226f79d1cff89c03cc595",
+    ".runtime/v6_p0_9b/frozen.csv": "ab09c9f3892008e1e84bfeaf585b69efafb7093aeb239fd95ffb38101e5d304b"
+  },
+  "calibration": "C=1 sigmoid on each fold calibration partition"
+}

@@ -1,0 +1,9 @@
+arm,kind,count,direction,p1,p2,final
+M1,fixed,3,up,True,False,wrong
+M1,harm,3,up,True,False,right
+M2,fixed,4,down,True,False,wrong
+M2,harm,3,up,True,False,right
+M3,fixed,5,down,True,False,wrong
+M3,harm,3,up,False,False,wrong
+M4,fixed,5,down,True,False,wrong
+M4,harm,3,down,True,False,wrong
