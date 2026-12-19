@@ -73,7 +73,7 @@ def evaluate(data):
     pd.DataFrame(rows).to_csv(REPORT / "strict.csv", index=False)
 
 
-def main():
+def main(p0_export=None):
     df, _, folds, _, _ = dataset()
     y = df.y.to_numpy()
     labels = df.skin_tone.to_numpy()
@@ -223,6 +223,23 @@ def main():
             save(name, logit(0.95 * platt(p) + 0.05 * q))
         for mode in ["none", "soft", "hard"]:
             save(mode, logit(initial), mode)
+        if p0_export is not None:
+            p0_export(
+                fold,
+                ids,
+                f,
+                c,
+                d,
+                e,
+                sim,
+                y,
+                optical,
+                x,
+                b,
+                q,
+                good,
+                logit(initial) - fair(logit(initial), tone, c, y, "hard"),
+            )
         save("no_q", logit(b))
         p0 = save("gate", logit(np.where(good, initial, b)))
         edited = x.gap.values.copy()
@@ -286,6 +303,8 @@ def main():
         )
         results.append(out)
     data = pd.concat(results).sort_values("id")
+    if p0_export is not None:
+        return data
     data.to_csv(".runtime/v6_strict.csv", index=False)
     Path(".runtime/v6_edits.json").write_text(json.dumps(edits))
     pd.DataFrame(weights, columns=["fold", "light", "medium", "dark"]).to_csv(
